@@ -1,0 +1,259 @@
+{% extends 'base.html' %}
+{% load static %}
+
+
+{% block body %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+
+            <!-- Card principal -->
+            <div class="card shadow">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-search me-2"></i>Hola! {{ user.first_name|default:user.username }}, Busca el producto que deseas modificar
+                    </h5>
+                </div>
+                
+                <div class="card-body">
+                    
+                    <!-- Formulario de búsqueda -->
+                    <form method="GET" action="{% url 'modificar_producto' %}" class="mb-4">
+
+                        <!-- Mensajes -->
+                        {% if messages %}
+                        {% for message in messages %}
+                        {% if message.tags == 'success' %}
+                        <div class="alert alert-success alert-dismissible fade show border-0 shadow-sm" role="alert">
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-check-circle fa-lg me-3 text-success"></i>
+                                <div>
+                                    <strong>¡Éxito!</strong><br>
+                                    {{ message }}
+                                </div>
+                            </div>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                        {% elif message.tags == 'error' %}
+                        <div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm" role="alert">
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-exclamation-triangle fa-lg me-3 text-danger"></i>
+                                <div>
+                                    <strong>Error</strong><br>
+                                    {{ message }}
+                                </div>
+                            </div>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                        {% elif message.tags == 'warning' %}
+                        <div class="alert alert-warning alert-dismissible fade show border-0 shadow-sm" role="alert">
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-exclamation-circle fa-lg me-3 text-warning"></i>
+                                <div>
+                                    <strong>Advertencia</strong><br>
+                                    {{ message }}
+                                </div>
+                            </div>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                        {% else %}
+                        <div class="alert alert-info alert-dismissible fade show border-0 shadow-sm" role="alert">
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-info-circle fa-lg me-3 text-info"></i>
+                                <div>{{ message }}</div>
+                            </div>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                        {% endif %}
+                        {% endfor %}
+                        {% endif %}
+
+                        {% csrf_token %}
+                        <div class="row">
+                            <div class="col-md-8">
+                                <label for="codigo" class="form-label fw-bold">
+                                    <i class="fas fa-barcode me-1"></i>Código del Producto
+                                </label>
+                                <input type="text" class="form-control border-info" 
+                                       id="codigo" name="codigo" 
+                                       placeholder="Ingrese el código del producto" 
+                                       value="{{ codigo_buscar }}" autofocus>
+                            </div>
+                            <div class="col-md-4 d-flex align-items-end">
+                                <button type="submit" class="btn btn-info w-100">
+                                    <i class="fas fa-search me-1"></i>Buscar
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+
+                    <!-- Formulario de edición (solo se muestra si hay producto) -->
+                    {% if producto %}
+                    <div class="alert alert-success">
+                        <i class="fas fa-check-circle me-2"></i>
+                        <strong>Producto encontrado:</strong> {{ producto.nombre_producto }}
+                    </div>
+
+                    <form method="POST" action="{% url 'modificar_producto' %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="producto_id" value="{{ producto.id }}">
+                        
+                        <!-- Código -->
+                        <div class="mb-3">
+                            <label for="codigo_edit" class="form-label fw-bold text-info">
+                                <i class="fas fa-barcode me-1"></i>Código del Producto *
+                            </label>
+                            <input type="text" class="form-control border-info" 
+                                   id="codigo_edit" name="codigo" 
+                                   value="{{ producto.codigo }}" required>
+                        </div>
+
+                        <!-- Nombre -->
+                        <div class="mb-3">
+                            <label for="nombre" class="form-label fw-bold text-info">
+                                <i class="fas fa-tag me-1"></i>Nombre del Producto *
+                            </label>
+                            <input type="text" class="form-control border-info" 
+                                   id="nombre" name="nombre" 
+                                   value="{{ producto.nombre_producto }}" required>
+                        </div>
+
+                        <!-- Descripción -->
+                        <div class="mb-3">
+                            <label for="descripcion" class="form-label fw-bold text-info">
+                                <i class="fas fa-align-left me-1"></i>Descripción
+                            </label>
+                            <textarea class="form-control border-info" 
+                                      id="descripcion" name="descripcion" 
+                                      rows="3">{{ producto.descripcion }}</textarea>
+                        </div>
+
+                        <!-- Categoría -->
+                        <div class="mb-3">
+                            <label for="categoria_id" class="form-label fw-bold text-info">
+                                <i class="fas fa-layer-group me-1"></i>Categoría *
+                            </label>
+                            <select class="form-select border-info" id="categoria_id" name="categoria_id" required>
+                                <option value="">Seleccionar categoría...</option>
+                                {% for categoria in categorias %}
+                                <option value="{{ categoria.id }}" 
+                                        {% if producto.categoria_id == categoria.id %}selected{% endif %}>
+                                    {{ categoria.nombre }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Precios -->
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="precio_compra" class="form-label fw-bold text-info">
+                                    <i class="fas fa-dollar-sign me-1"></i>Precio de Compra *
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-info text-white">$</span>
+                                    <input type="number" class="form-control border-info" 
+                                           id="precio_compra" name="precio_compra" 
+                                           step="0.01" value="{{ producto.precio_compra|floatformat:-2 }}" required>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="precio_venta" class="form-label fw-bold text-info">
+                                    <i class="fas fa-money-bill-wave me-1"></i>Precio de Venta *
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-info text-white">$</span>
+                                    <input type="number" class="form-control border-info" 
+                                           id="precio_venta" name="precio_venta" 
+                                           step="0.01" value="{{ producto.precio_venta|floatformat:-2 }}" required>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Stock -->
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="stock_inicial" class="form-label fw-bold text-info">
+                                    <i class="fas fa-boxes me-1"></i>Stock Actual *
+                                </label>
+                                <input type="number" class="form-control border-info" 
+                                       id="stock_inicial" name="stock_inicial" 
+                                       value="{{ producto.stock_inicial }}" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="stock_minimo" class="form-label fw-bold text-info">
+                                    <i class="fas fa-exclamation-triangle me-1"></i>Stock Mínimo *
+                                </label>
+                                <input type="number" class="form-control border-info" 
+                                       id="stock_minimo" name="stock_minimo" 
+                                       value="{{ producto.stock_minimo }}" required>
+                            </div>
+                        </div>
+
+                        <!-- Información adicional -->
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="unidad_medida" class="form-label fw-bold text-info">
+                                    <i class="fas fa-ruler me-1"></i>Unidad de Medida
+                                </label>
+                                <select class="form-select border-info" id="unidad_medida" name="unidad_medida">
+                                    <option value="">Seleccionar unidad...</option>
+                                    {% for unidad in unidades_medida %}
+                                    <option value="{{ unidad.id }}" {% if producto.unidad_medida_id == unidad.id %}selected{% endif %}>
+                                        {{ unidad.nombre }} ({{ unidad.abreviatura }})
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="proveedor" class="form-label fw-bold text-info">
+                                    <i class="fas fa-truck me-1"></i>Proveedor
+                                </label>
+                                <input type="text" class="form-control border-info" 
+                                       id="proveedor" name="proveedor" 
+                                       value="{{ producto.proveedor }}">
+                            </div>
+                        </div>
+
+                        <!-- Botones -->
+                        <div class="d-flex justify-content-between mt-4">
+                            <a href="{% url 'modificar_producto' %}" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left me-1"></i>Nueva Búsqueda
+                            </a>
+
+
+                            <button type="submit" class="btn btn-success btn-lg">
+                                <i class="fas fa-search me-1"></i>Actualizar Producto
+                            </button>
+                        </div>
+                    </form>
+                    {% endif %}
+
+                    <!-- Mensaje cuando no hay producto -->
+                    {% if not producto and codigo_buscar %}
+                    <div class="text-center text-muted mt-4">
+                        <i class="fas fa-search fa-3x mb-3 opacity-50"></i>
+                        <h5>Producto no encontrado</h5>
+                        <p>No se encontró ningún producto con el código "{{ codigo_buscar }}"</p>
+                    </div>
+                    {% endif %}
+
+                    <!-- Ayuda inicial -->
+                    {% if not producto and not codigo_buscar %}
+                    <div class="text-center text-muted mt-4">
+                        <i class="fas fa-info-circle fa-3x mb-3 opacity-50"></i>
+                        <h5>Busque un producto para modificar</h5>
+                        <p>Ingrese el código del producto en el campo de búsqueda.</p>
+                    </div>
+                    {% endif %}
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+
+{% endblock %}

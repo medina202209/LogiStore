@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+
+{% load static %}
+
+{% block body %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow rounded-4">
+            <div class="card-header bg-info text-white fw-bold fs-4">
+                Facturación de Productos
+            </div>
+            <div class="card-body">
+                <form id="form-factura" onsubmit="return false;">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="fecha" class="form-label fw-semibold">Fecha de Venta</label>
+                            <input type="date" class="form-control" id="fecha" required readonly style="pointer-events: none;">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="cliente" class="form-label fw-semibold">Nombre del Cliente</label>
+                            <input type="text" class="form-control" id="cliente" placeholder="Nombre del cliente" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="tipo_documento" class="form-label fw-semibold">Tipo de Documento</label>
+                            <select class="form-select" id="tipo_documento" required>
+                                <option value="">Seleccione...</option>
+                                <option value="CC">Cédula de Ciudadanía</option>
+                                <option value="TI">Tarjeta de Identidad</option>
+                                <option value="CE">Cédula de Extranjería</option>
+                                <option value="NIT">NIT</option>
+                                <option value="PAS">Pasaporte</option>
+                                <option value="RC">Registro Civil</option>
+                                <option value="NUIP">NUIP</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="documento_cliente" class="form-label fw-semibold">Documento del Cliente</label>
+                            <input type="text" class="form-control" id="documento_cliente" placeholder="Número de documento" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="telefono_cliente" class="form-label fw-semibold">Teléfono del Cliente</label>
+                            <input type="tel" class="form-control" id="telefono_cliente" placeholder="Número de teléfono" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="email_cliente" class="form-label fw-semibold">Correo Electrónico</label>
+                            <input type="email" class="form-control" id="email_cliente" placeholder="ejemplo@correo.com" required>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="producto" class="form-label fw-semibold">Producto</label>
+                        <input class="form-control" list="productos" id="producto" placeholder="Buscar por código o nombre">
+                        <datalist id="productos">
+                            <option value="001 - Producto 1">
+                            <option value="002 - Producto 2">
+                            <option value="003 - Producto 3">
+                            <!-- Agrega más productos aquí -->
+                        </datalist>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <label for="cantidad" class="form-label fw-semibold">Cantidad</label>
+                            <input type="number" class="form-control" id="cantidad" min="1" value="1">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="precio" class="form-label fw-semibold">Precio Unitario</label>
+                            <input type="number" class="form-control" id="precio" min="0" step="0.01">
+                        </div>
+                        <div class="col-md-4 d-flex align-items-end">
+                            <button type="button" class="btn btn-success w-100 fw-bold" onclick="agregarProducto()">Agregar</button>
+                        </div>
+                    </div>
+                </form>
+                <!-- Tabla de productos agregados -->
+                <div class="table-responsive mb-3">
+                    <table class="table table-bordered align-middle" id="tabla-productos">
+                        <thead class="table-info">
+                            <tr>
+                                <th>Código/Nombre</th>
+                                <th>Cantidad</th>
+                                <th>Precio Unitario</th>
+                                <th>Total</th>
+                                <th>Eliminar</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Productos agregados aparecerán aquí -->
+                        </tbody>
+                    </table>
+                </div>
+                <div class="text-end mb-3">
+                    <span class="fw-bold fs-5">Total Factura: $<span id="total-factura">0.00</span></span>
+                </div>
+                <button type="button" class="btn btn-info w-100 fw-bold" onclick="facturar()">Facturar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para mostrar mensajes -->
+<div class="modal fade" id="facturaModal" tabindex="-1" aria-labelledby="facturaModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-info text-white">
+        <h5 class="modal-title" id="facturaModalLabel">Mensaje</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body" id="facturaModalBody">
+        <!-- Mensaje dinámico aquí -->
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-info" data-bs-dismiss="modal">Aceptar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="{% static 'js/facturacion.js' %}"></script>
+
+{% endblock %}
+

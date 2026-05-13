@@ -1,0 +1,43 @@
+# ===== CREDENCIALES - MUY IMPORTANTE =====
+.env
+.env.local
+.env.production
+
+
+# ===== PYTHON =====
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# ===== DJANGO =====
+*.log
+db.sqlite3
+staticfiles/
+media/
+
+# ===== BASE DE DATOS =====
+*.db
+*.sqlite3
+
+# ===== ENTORNO VIRTUAL =====
+env/
+venv/
+
+# ===== EDITORES =====
+.vscode/
+.idea/
+
+# ===== SISTEMA WINDOWS =====
+Thumbs.db
+Desktop.ini
+
+# ===== ARCHIVOS TEMPORALES =====
+*.tmp
+*.bak
+
+# ===== ESPECÍFICO DE TU PROYECTO =====
+logs/
+uploads/
+backups/ 
+Datos.md

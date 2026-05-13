@@ -1,0 +1,553 @@
+{% extends 'base.html' %}
+
+{% load static %}
+
+{% block title %}Agregar Taxi{% endblock %}
+
+{% block body %}
+<div class="container mt-4">
+
+  <div class="row justify-content-center">
+    <div class="col-md-10">
+      <div class="card shadow">
+        <div class="card-header bg-info text-white">
+          <h5 class="mb-0">
+            <i class="fas fa-taxi me-2"></i>Hola! {{ user.first_name|default:user.username }}, registra un nuevo taxi
+          </h5>
+        </div>
+
+        <div class="card-body">
+          <form method="POST" action="{% url 'agregar_taxi' %}">
+
+            {% if messages %}
+            {% for message in messages %}
+            {% if message.tags == 'success' %}
+            <div class="alert alert-success alert-dismissible fade show mb-3" role="alert">
+              <i class="fas fa-check-circle me-2"></i>
+              <strong>¡Exito!</strong> {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% elif message.tags == 'error' %}
+            <div class="alert alert-danger alert-dismissible fade show mb-3" role="alert">
+              <i class="fas fa-exclamation-triangle me-2"></i>
+              <strong>Error:</strong> {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% elif message.tags == 'warning' %}
+            <div class="alert alert-warning alert-dismissible fade show mb-3" role="alert">
+              <i class="fas fa-exclamation-circle me-2"></i>
+              <strong>Advertencia:</strong> {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% else %}
+            <div class="alert alert-info alert-dismissible fade show mb-3" role="alert">
+              <i class="fas fa-info-circle me-2"></i>
+              {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% endif %}
+            {% endfor %}
+            {% endif %}
+
+            {% csrf_token %}
+
+            <div class="row mb-3">
+              <div class="col-md-6">
+                <label for="placa" class="form-label fw-bold text-info">
+                  <i class="fas fa-id-card me-1"></i>Placa <span class="text-danger">*</span>
+                </label>
+                <input type="text" class="form-control border-info" id="placa" name="placa"
+                       value="{{ form_data.placa|default:'' }}"
+                       placeholder="Ej: ABC123" maxlength="20" required>
+              </div>
+              <div class="col-md-6">
+                <label for="año" class="form-label fw-bold text-info">
+                  <i class="fas fa-calendar-alt me-1"></i>Año <span class="text-danger">*</span>
+                </label>
+                <input type="number" class="form-control border-info" id="año" name="año"
+                       value="{{ form_data.año|default:'' }}"
+                       min="1900" max="2100" placeholder="Ej: 2022" required>
+              </div>
+            </div>
+
+            <div class="row mb-3">
+              <div class="col-md-6">
+                <label for="marca" class="form-label fw-bold text-info">
+                  <i class="fas fa-industry me-1"></i>Marca <span class="text-danger">*</span>
+                </label>
+                <input type="text" class="form-control border-info" id="marca" name="marca"
+                       value="{{ form_data.marca|default:'' }}"
+                       placeholder="Ej: Hyundai" required>
+              </div>
+              <div class="col-md-6">
+                <label for="modelo" class="form-label fw-bold text-info">
+                  <i class="fas fa-car-side me-1"></i>Modelo <span class="text-danger">*</span>
+                </label>
+                <input type="text" class="form-control border-info" id="modelo" name="modelo"
+                       value="{{ form_data.modelo|default:'' }}"
+                       placeholder="Ej: Accent" required>
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label for="propietario_id" class="form-label fw-bold text-info">
+                <i class="fas fa-user-tie me-1"></i>Propietario
+              </label>
+              <select class="form-select border-info" id="propietario_id" name="propietario_id">
+                <option value="">Seleccione un propietario</option>
+                {% for propietario in propietarios %}
+                <option value="{{ propietario.id }}" {% if form_data.propietario_id == propietario.id|stringformat:"s" %}selected{% endif %}>
+                  {{ propietario.nombre }} - {{ propietario.documento }}
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="row mb-3">
+              <div class="col-md-6">
+                <label class="form-label fw-bold text-muted">
+                  <i class="fas fa-user me-1"></i>Registrado por
+                </label>
+                <input type="text" class="form-control bg-light"
+                       value="{{ user.first_name }} {{ user.last_name|default:user.username }}" readonly>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-bold text-muted">
+                  <i class="fas fa-calendar me-1"></i>Fecha
+                </label>
+                <input type="text" class="form-control bg-light"
+                       value="{% now 'd/m/Y H:i' %}" readonly>
+              </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 mt-4">
+              <a href="{% url 'agregar_taxi' %}" class="btn btn-outline-info">
+                <i class="fas fa-times me-1"></i> Cancelar
+              </a>
+              <button type="reset" class="btn btn-outline-secondary">
+                <i class="fas fa-eraser me-1"></i> Limpiar
+              </button>
+              <button type="submit" class="btn btn-info text-white">
+                <i class="fas fa-save me-1"></i> Guardar Taxi
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row justify-content-center mt-4">
+    <div class="col-md-10">
+      <div class="card shadow">
+        <div class="card-header bg-success text-white">
+          <h5 class="mb-0">
+            <i class="fas fa-list me-2"></i>Taxis Registrados
+          </h5>
+        </div>
+
+        <div class="card-body">
+          <div id="alertasTaxis"></div>
+
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label for="filtro_placa_taxi" class="form-label fw-bold text-muted">
+                <i class="fas fa-car me-1"></i>Filtrar por placa
+              </label>
+              <input type="text" class="form-control" id="filtro_placa_taxi" placeholder="Ingrese placa">
+              <small class="text-muted">Deja vacío para ver los 10 más recientes</small>
+            </div>
+            <div class="col-md-6 d-flex align-items-end gap-2">
+              <button type="button" class="btn btn-sm btn-success" onclick="filtrarTaxis()">
+                <i class="fas fa-search me-1"></i>Buscar
+              </button>
+              <button type="button" class="btn btn-sm btn-secondary" onclick="limpiarFiltroTaxis()">
+                <i class="fas fa-redo me-1"></i>Limpiar
+              </button>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-hover table-sm" id="tablaTaxis">
+              <thead class="table-light">
+                <tr>
+                  <th>ID</th>
+                  <th>Placa</th>
+                  <th>Marca</th>
+                  <th>Modelo</th>
+                  <th>Año</th>
+                  <th>Propietario</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td colspan="7" class="text-center text-muted py-3">
+                    <i class="fas fa-hourglass-start me-2"></i>Cargando taxis...
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row justify-content-center mt-4">
+    <div class="col-md-10">
+      <div class="card border-info">
+        <div class="card-body">
+          <h6 class="card-title text-info">
+            <i class="fas fa-lightbulb me-2"></i>Consejos para registrar taxis
+          </h6>
+          <div class="row">
+            <div class="col-md-6">
+              <ul class="list-unstyled mb-0">
+                <li><i class="fas fa-check text-success me-2"></i>Verifica que la placa no esté duplicada</li>
+                <li><i class="fas fa-check text-success me-2"></i>Selecciona el propietario correcto</li>
+                <li><i class="fas fa-check text-success me-2"></i>Registra año y modelo exactos</li>
+              </ul>
+            </div>
+            <div class="col-md-6">
+              <ul class="list-unstyled mb-0">
+                <li><i class="fas fa-info-circle text-info me-2"></i>El propietario es opcional</li>
+                <li><i class="fas fa-info-circle text-info me-2"></i>La placa se guarda en mayúsculas</li>
+                <li><i class="fas fa-info-circle text-info me-2"></i>Puedes editar el taxi después</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="modalEditarTaxi" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-warning">
+        <h5 class="modal-title">Editar Taxi</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form id="formEditarTaxi" method="POST">
+        <div class="modal-body">
+          <input type="hidden" id="taxi_id_edit" name="taxi_id">
+          {% csrf_token %}
+
+          <div id="alertasModalTaxi"></div>
+
+          <div class="mb-3">
+            <label for="placa_edit" class="form-label fw-bold text-info">
+              <i class="fas fa-id-card me-1"></i>Placa
+            </label>
+            <input type="text" class="form-control border-info" id="placa_edit" name="placa" required>
+          </div>
+
+          <div class="mb-3">
+            <label for="marca_edit" class="form-label fw-bold text-info">
+              <i class="fas fa-industry me-1"></i>Marca
+            </label>
+            <input type="text" class="form-control border-info" id="marca_edit" name="marca" required>
+          </div>
+
+          <div class="mb-3">
+            <label for="modelo_edit" class="form-label fw-bold text-info">
+              <i class="fas fa-car-side me-1"></i>Modelo
+            </label>
+            <input type="text" class="form-control border-info" id="modelo_edit" name="modelo" required>
+          </div>
+
+          <div class="mb-3">
+            <label for="año_edit" class="form-label fw-bold text-info">
+              <i class="fas fa-calendar-alt me-1"></i>Año
+            </label>
+            <input type="number" class="form-control border-info" id="año_edit" name="año" min="1900" max="2100" required>
+          </div>
+
+          <div class="mb-3">
+            <label for="propietario_id_edit" class="form-label fw-bold text-info">
+              <i class="fas fa-user-tie me-1"></i>Propietario
+            </label>
+            <select class="form-select border-info" id="propietario_id_edit" name="propietario_id">
+              <option value="">Seleccione un propietario</option>
+              {% for propietario in propietarios %}
+              <option value="{{ propietario.id }}">{{ propietario.nombre }} - {{ propietario.documento }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="submit" class="btn btn-warning text-white">
+            <i class="fas fa-save me-1"></i>Guardar Cambios
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="modalExitoTaxi" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-success">
+      <div class="modal-header bg-success text-white">
+        <h5 class="modal-title">
+          <i class="fas fa-check-circle me-2"></i>¡Éxito!
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body text-center py-4">
+        <i class="fas fa-check-circle fa-4x text-success mb-3"></i>
+        <h6 class="mb-0">Taxi actualizado correctamente</h6>
+        <p class="text-muted small mt-2 mb-1">Los cambios se han guardado exitosamente</p>
+        <p class="text-muted small mb-0">Este mensaje se cerrará automáticamente en <span id="contadorExitoTaxi">60</span> segundos</p>
+      </div>
+      <div class="modal-footer justify-content-center">
+        <button type="button" class="btn btn-success" data-bs-dismiss="modal">
+          <i class="fas fa-check me-1"></i>Aceptar
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function() {
+    const urlListarTaxis = "{% url 'listar_taxis_ajax' %}";
+    const urlObtenerTaxi = "{% url 'obtener_taxi_ajax' taxi_id=0 %}".replace('/0/', '/');
+    const urlEditarTaxi = "{% url 'editar_taxi_ajax' %}";
+    const modalEditarTaxiElement = document.getElementById('modalEditarTaxi');
+    const modalExitoTaxiElement = document.getElementById('modalExitoTaxi');
+    const formEditarTaxi = document.getElementById('formEditarTaxi');
+    const tablaTaxisBody = document.querySelector('#tablaTaxis tbody');
+    const alertaTaxis = document.getElementById('alertasTaxis');
+    const alertaModalTaxi = document.getElementById('alertasModalTaxi');
+    const contadorExitoTaxi = document.getElementById('contadorExitoTaxi');
+    let modalEditarTaxiInstance = null;
+    let modalExitoTaxiInstance = null;
+    let timeoutExitoTaxi = null;
+    let intervalExitoTaxi = null;
+
+    document.addEventListener('DOMContentLoaded', function() {
+      modalEditarTaxiInstance = new bootstrap.Modal(modalEditarTaxiElement);
+      modalExitoTaxiInstance = new bootstrap.Modal(modalExitoTaxiElement);
+      inicializarValidacionesTaxi();
+      cargarTaxis();
+
+      formEditarTaxi.addEventListener('submit', function(event) {
+        event.preventDefault();
+        guardarTaxi();
+      });
+
+      modalExitoTaxiElement.addEventListener('hidden.bs.modal', limpiarTemporizadoresExitoTaxi);
+    });
+
+    function inicializarValidacionesTaxi() {
+      ['placa', 'placa_edit'].forEach(function(id) {
+        document.getElementById(id).addEventListener('input', function() {
+          this.value = this.value.toUpperCase().replace(/\s/g, '');
+        });
+      });
+
+      ['marca', 'modelo', 'marca_edit', 'modelo_edit'].forEach(function(id) {
+        document.getElementById(id).addEventListener('input', function() {
+          this.value = this.value.replace(/\b\w/g, function(letter) { return letter.toUpperCase(); });
+        });
+      });
+    }
+
+    function mostrarAlerta(contenedor, tipo, mensaje) {
+      contenedor.innerHTML = `
+        <div class="alert alert-${tipo} alert-dismissible fade show mb-3" role="alert">
+          <i class="fas ${tipo === 'danger' ? 'fa-exclamation-triangle' : 'fa-info-circle'} me-2"></i>${mensaje}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+      `;
+    }
+
+    function limpiarAlertas() {
+      alertaTaxis.innerHTML = '';
+      alertaModalTaxi.innerHTML = '';
+    }
+
+    function validarDatosTaxi(datos) {
+      if (!datos.placa || !datos.marca || !datos.modelo || !datos.año) {
+        return 'Placa, marca, modelo y año son obligatorios.';
+      }
+
+      const año = parseInt(datos.año, 10);
+      if (Number.isNaN(año) || año < 1900 || año > 2100) {
+        return 'El año debe estar entre 1900 y 2100.';
+      }
+
+      return null;
+    }
+
+    window.cargarTaxis = function cargarTaxis() {
+      limpiarAlertas();
+      tablaTaxisBody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-3"><i class="fas fa-spinner fa-spin me-2"></i>Cargando taxis...</td></tr>';
+
+      fetch(urlListarTaxis)
+        .then(function(response) { return response.json(); })
+        .then(function(data) {
+          if (data.success) {
+            renderizarTablaTaxis(data.taxis || []);
+          } else {
+            mostrarAlerta(alertaTaxis, 'danger', 'Error al cargar taxis: ' + data.error);
+            renderizarTablaTaxis([]);
+          }
+        })
+        .catch(function() {
+          mostrarAlerta(alertaTaxis, 'danger', 'No fue posible cargar los taxis.');
+          renderizarTablaTaxis([]);
+        });
+    };
+
+    window.renderizarTablaTaxis = function renderizarTablaTaxis(taxis) {
+      if (!taxis.length) {
+        tablaTaxisBody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-3"><i class="fas fa-inbox me-2"></i>No hay taxis registrados</td></tr>';
+        return;
+      }
+
+      tablaTaxisBody.innerHTML = taxis.map(function(taxi) {
+        return `
+          <tr>
+            <td><strong>#${taxi.id}</strong></td>
+            <td>${taxi.placa || 'N/A'}</td>
+            <td>${taxi.marca || 'N/A'}</td>
+            <td>${taxi.modelo || 'N/A'}</td>
+            <td>${taxi.año || 'N/A'}</td>
+            <td>${taxi.propietario_nombre || 'N/A'}</td>
+            <td>
+              <button type="button" class="btn btn-sm btn-warning" onclick="abrirModalEditarTaxi(${taxi.id})">
+                <i class="fas fa-edit me-1"></i>Editar
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    };
+
+    window.filtrarTaxis = function filtrarTaxis() {
+      const placa = document.getElementById('filtro_placa_taxi').value.trim().toUpperCase();
+      limpiarAlertas();
+
+      fetch(urlListarTaxis)
+        .then(function(response) { return response.json(); })
+        .then(function(data) {
+          if (!data.success) {
+            mostrarAlerta(alertaTaxis, 'danger', 'Error al filtrar taxis: ' + data.error);
+            return;
+          }
+
+          const taxisFiltrados = (data.taxis || []).filter(function(taxi) {
+            return !placa || (taxi.placa || '').toUpperCase().includes(placa);
+          });
+
+          renderizarTablaTaxis(taxisFiltrados);
+
+          if (placa && !taxisFiltrados.length) {
+            mostrarAlerta(alertaTaxis, 'info', 'No se encontraron taxis con la placa indicada.');
+          }
+        })
+        .catch(function() {
+          mostrarAlerta(alertaTaxis, 'danger', 'No fue posible aplicar el filtro de taxis.');
+        });
+    };
+
+    window.limpiarFiltroTaxis = function limpiarFiltroTaxis() {
+      document.getElementById('filtro_placa_taxi').value = '';
+      cargarTaxis();
+    };
+
+    window.abrirModalEditarTaxi = function abrirModalEditarTaxi(taxiId) {
+      limpiarAlertas();
+      fetch(urlObtenerTaxi + taxiId + '/')
+        .then(function(response) { return response.json(); })
+        .then(function(data) {
+          if (data.success) {
+            const taxi = data.taxi;
+            document.getElementById('taxi_id_edit').value = taxi.id;
+            document.getElementById('placa_edit').value = taxi.placa || '';
+            document.getElementById('marca_edit').value = taxi.marca || '';
+            document.getElementById('modelo_edit').value = taxi.modelo || '';
+            document.getElementById('año_edit').value = taxi.año || '';
+            document.getElementById('propietario_id_edit').value = taxi.propietario_id || '';
+            alertaModalTaxi.innerHTML = '';
+            modalEditarTaxiInstance.show();
+          } else {
+            mostrarAlerta(alertaTaxis, 'danger', 'Error al cargar el taxi: ' + data.error);
+          }
+        })
+        .catch(function() {
+          mostrarAlerta(alertaTaxis, 'danger', 'No fue posible cargar la información del taxi.');
+        });
+    };
+
+    window.guardarTaxi = function guardarTaxi() {
+      const datos = {
+        placa: document.getElementById('placa_edit').value.trim(),
+        marca: document.getElementById('marca_edit').value.trim(),
+        modelo: document.getElementById('modelo_edit').value.trim(),
+        año: document.getElementById('año_edit').value.trim()
+      };
+      const errorValidacion = validarDatosTaxi(datos);
+
+      if (errorValidacion) {
+        mostrarAlerta(alertaModalTaxi, 'danger', errorValidacion);
+        return;
+      }
+
+      const formData = new FormData(formEditarTaxi);
+
+      fetch(urlEditarTaxi, {
+        method: 'POST',
+        body: formData
+      })
+        .then(function(response) { return response.json(); })
+        .then(function(data) {
+          if (data.success) {
+            modalEditarTaxiInstance.hide();
+            cargarTaxis();
+            mostrarModalExitoTaxi();
+          } else {
+            mostrarAlerta(alertaModalTaxi, 'danger', data.error || 'No fue posible actualizar el taxi.');
+          }
+        })
+        .catch(function() {
+          mostrarAlerta(alertaModalTaxi, 'danger', 'Ocurrió un error al actualizar el taxi.');
+        });
+    };
+
+    function mostrarModalExitoTaxi() {
+      limpiarTemporizadoresExitoTaxi();
+      let segundosRestantes = 60;
+      contadorExitoTaxi.textContent = String(segundosRestantes);
+      modalExitoTaxiInstance.show();
+
+      intervalExitoTaxi = window.setInterval(function() {
+        segundosRestantes -= 1;
+        contadorExitoTaxi.textContent = String(segundosRestantes);
+      }, 1000);
+
+      timeoutExitoTaxi = window.setTimeout(function() {
+        modalExitoTaxiInstance.hide();
+      }, 60000);
+    }
+
+    function limpiarTemporizadoresExitoTaxi() {
+      if (timeoutExitoTaxi) {
+        window.clearTimeout(timeoutExitoTaxi);
+        timeoutExitoTaxi = null;
+      }
+
+      if (intervalExitoTaxi) {
+        window.clearInterval(intervalExitoTaxi);
+        intervalExitoTaxi = null;
+      }
+    }
+  })();
+</script>
+
+{% endblock %}

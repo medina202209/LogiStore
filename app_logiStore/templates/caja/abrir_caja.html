@@ -1,0 +1,229 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Abrir Caja{% endblock %}
+
+{% block body %}
+<div class="container mt-4">
+
+  <!-- Header -->
+  <div class="row justify-content-center">
+    <div class="col-md-8">
+      <div class="card bg-info text-white shadow">
+        <div class="card-body text-center">
+          <h4 class="mb-1">
+            <i class="fas fa-unlock me-2"></i>
+            ¡Hola {{ user.first_name|default:user.username }}! Apertura de Caja
+          </h4>
+          <p class="mb-0 opacity-75">Inicia tu jornada laboral abriendo la caja</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mensajes -->
+  {% if messages %}
+  <div class="row justify-content-center mt-3">
+    <div class="col-md-8">
+      {% for message in messages %}
+      {% if message.tags == 'success' %}
+      <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="fas fa-check-circle me-2"></i>
+        <strong>¡Éxito!</strong> {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+      {% elif message.tags == 'error' %}
+      <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="fas fa-exclamation-triangle me-2"></i>
+        <strong>Error:</strong> {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+      {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Verificar si ya tiene caja abierta -->
+  {% if caja_abierta %}
+  <div class="row justify-content-center mt-4">
+    <div class="col-md-8">
+      <div class="alert alert-warning" role="alert">
+        <div class="d-flex align-items-center">
+          <i class="fas fa-exclamation-triangle fa-2x me-3"></i>
+          <div>
+            <h5 class="alert-heading mb-1">Ya tienes una caja abierta</h5>
+            <p class="mb-2">
+              Abriste tu caja el {{ caja_abierta.fecha_apertura|date:"d/m/Y" }} a las {{ caja_abierta.fecha_apertura|time:"H:i" }}
+              con un monto inicial de ${{ caja_abierta.monto_inicial|floatformat:2 }}
+            </p>
+            <hr>
+            <div class="d-flex gap-2">
+              <a href="{% url 'dashboard_caja' %}" class="btn btn-outline-dark btn-sm">
+                <i class="fas fa-tachometer-alt me-1"></i>Ir al Dashboard
+              </a>
+              <a href="{% url 'cerrar_caja' %}" class="btn btn-outline-danger btn-sm">
+                <i class="fas fa-lock me-1"></i>Cerrar Caja Actual
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  
+  <!-- Formulario de Apertura -->
+  <div class="row justify-content-center mt-4">
+    <div class="col-md-8">
+      <div class="card shadow">
+        <div class="card-header bg-info text-white">
+          <h5 class="mb-0">
+            <i class="fas fa-cash-register me-2"></i>Abrir Nueva Caja
+          </h5>
+        </div>
+        <div class="card-body">
+          
+          <!-- Información del Usuario -->
+          <div class="row mb-4">
+            <div class="col-md-6">
+              <div class="bg-light p-3 rounded">
+                <h6 class="text-info fw-bold mb-2">
+                  <i class="fas fa-user me-1"></i>Usuario
+                </h6>
+                <p class="mb-0">{{ user.first_name }} {{ user.last_name|default:user.username }}</p>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="bg-light p-3 rounded">
+                <h6 class="text-info fw-bold mb-2">
+                  <i class="fas fa-calendar me-1"></i>Fecha y Hora
+                </h6>
+                <p class="mb-0">{% now "d/m/Y H:i" %}</p>
+              </div>
+            </div>
+          </div>
+
+          <form method="POST" action="{% url 'abrir_caja' %}">
+            {% csrf_token %}
+
+            <!-- Monto Inicial -->
+            <div class="mb-4">
+              <label for="monto_inicial" class="form-label fw-bold text-info">
+                <i class="fas fa-money-bill-wave me-1"></i>Monto Inicial en Efectivo <span class="text-danger">*</span>
+              </label>
+              <div class="input-group">
+                <span class="input-group-text bg-info text-white">$</span>
+                <input type="number" 
+                       class="form-control border-info" 
+                       id="monto_inicial" 
+                       name="monto_inicial"
+                       value="{{ form_data.monto_inicial|default:'' }}"
+                       step="0.01"
+                       min="0"
+                       placeholder="0.00"
+                       required>
+              </div>
+              <div class="form-text">
+                <i class="fas fa-info-circle me-1"></i>
+                Ingresa el monto en efectivo que tienes para iniciar la caja
+              </div>
+            </div>
+
+            <!-- Observaciones -->
+            <div class="mb-4">
+              <label for="observaciones" class="form-label fw-bold text-info">
+                <i class="fas fa-comment-alt me-1"></i>Observaciones
+              </label>
+              <textarea class="form-control border-info" 
+                        id="observaciones" 
+                        name="observaciones" 
+                        rows="3"
+                        placeholder="Observaciones adicionales (opcional)">{{ form_data.observaciones|default:'' }}</textarea>
+            </div>
+
+            <!-- Botones -->
+            <div class="d-flex justify-content-end gap-2 mt-4">
+              <a href="{% url 'dashboard_caja' %}" class="btn btn-outline-info">
+                <i class="fas fa-times me-1"></i>Cancelar
+              </a>
+              <button type="reset" class="btn btn-outline-secondary">
+                <i class="fas fa-eraser me-1"></i>Limpiar
+              </button>
+              <button type="submit" class="btn btn-info text-white">
+                <i class="fas fa-unlock me-1"></i>Abrir Caja
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Card de Ayuda -->
+  <div class="row justify-content-center mt-4">
+    <div class="col-md-8">
+      <div class="card border-info">
+        <div class="card-body">
+          <h6 class="card-title text-info">
+            <i class="fas fa-lightbulb me-2"></i>Consejos para la apertura de caja
+          </h6>
+          <div class="row">
+            <div class="col-md-6">
+              <ul class="list-unstyled mb-0">
+                <li><i class="fas fa-check text-success me-2"></i>Cuenta bien el efectivo inicial</li>
+                <li><i class="fas fa-check text-success me-2"></i>Verifica billetes y monedas</li>
+                <li><i class="fas fa-check text-success me-2"></i>Registra cualquier observación importante</li>
+              </ul>
+            </div>
+            <div class="col-md-6">
+              <ul class="list-unstyled mb-0">
+                <li><i class="fas fa-info-circle text-info me-2"></i>Solo puedes tener una caja abierta</li>
+                <li><i class="fas fa-info-circle text-info me-2"></i>El monto inicial debe ser exacto</li>
+                <li><i class="fas fa-info-circle text-info me-2"></i>Puedes cerrar la caja cuando termines</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Script para validaciones -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const montoInput = document.getElementById('monto_inicial');
+    
+    // Formatear monto mientras se escribe
+    montoInput.addEventListener('input', function() {
+        let value = this.value;
+        if (value < 0) {
+            this.value = 0;
+        }
+    });
+    
+    // Validación antes de enviar
+    const form = document.querySelector('form');
+    form.addEventListener('submit', function(e) {
+        const monto = parseFloat(montoInput.value);
+        
+        if (monto < 0) {
+            e.preventDefault();
+            alert('El monto inicial no puede ser negativo');
+            montoInput.focus();
+            return false;
+        }
+        
+        // Confirmar apertura
+        if (!confirm(`¿Confirmas abrir la caja con $${monto.toFixed(2)}?`)) {
+            e.preventDefault();
+            return false;
+        }
+    });
+});
+</script>
+
+{% endblock %}

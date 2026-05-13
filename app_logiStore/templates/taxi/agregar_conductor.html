@@ -1,0 +1,509 @@
+{% extends 'base.html' %}
+
+{% load static %}
+
+{% block title %}Agregar Conductor{% endblock %}
+
+{% block body %}
+<div class="container mt-4">
+
+  <div class="row justify-content-center">
+    <div class="col-md-10">
+      <div class="card shadow">
+        <div class="card-header bg-info text-white">
+          <h5 class="mb-0">
+            <i class="fas fa-id-badge me-2"></i>Hola! {{ user.first_name|default:user.username }}, registra un nuevo conductor
+          </h5>
+        </div>
+
+        <div class="card-body">
+          <form method="POST" action="{% url 'agregar_conductor' %}">
+
+            {% if messages %}
+            {% for message in messages %}
+            {% if message.tags == 'success' %}
+            <div class="alert alert-success alert-dismissible fade show mb-3" role="alert">
+              <i class="fas fa-check-circle me-2"></i>
+              <strong>¡Exito!</strong> {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% elif message.tags == 'error' %}
+            <div class="alert alert-danger alert-dismissible fade show mb-3" role="alert">
+              <i class="fas fa-exclamation-triangle me-2"></i>
+              <strong>Error:</strong> {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% elif message.tags == 'warning' %}
+            <div class="alert alert-warning alert-dismissible fade show mb-3" role="alert">
+              <i class="fas fa-exclamation-circle me-2"></i>
+              <strong>Advertencia:</strong> {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% else %}
+            <div class="alert alert-info alert-dismissible fade show mb-3" role="alert">
+              <i class="fas fa-info-circle me-2"></i>
+              {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% endif %}
+            {% endfor %}
+            {% endif %}
+
+            {% csrf_token %}
+
+            <div class="row mb-3">
+              <div class="col-md-6">
+                <label for="documento" class="form-label fw-bold text-info">
+                  <i class="fas fa-id-card me-1"></i>Documento <span class="text-danger">*</span>
+                </label>
+                <input type="text" class="form-control border-info" id="documento" name="documento"
+                       value="{{ form_data.documento|default:'' }}"
+                       placeholder="Ej: 1234567890" required>
+              </div>
+              <div class="col-md-6">
+                <label for="telefono" class="form-label fw-bold text-info">
+                  <i class="fas fa-phone me-1"></i>Telefono <span class="text-danger">*</span>
+                </label>
+                <input type="tel" class="form-control border-info" id="telefono" name="telefono"
+                       value="{{ form_data.telefono|default:'' }}"
+                       placeholder="Ej: +57 300 123 4567" required>
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label for="nombre" class="form-label fw-bold text-info">
+                <i class="fas fa-user me-1"></i>Nombre Completo <span class="text-danger">*</span>
+              </label>
+              <input type="text" class="form-control border-info" id="nombre" name="nombre"
+                     value="{{ form_data.nombre|default:'' }}"
+                     placeholder="Ej: Juan David Salazar" required>
+            </div>
+
+            <div class="row mb-3">
+              <div class="col-md-6">
+                <label class="form-label fw-bold text-muted">
+                  <i class="fas fa-user me-1"></i>Registrado por
+                </label>
+                <input type="text" class="form-control bg-light"
+                       value="{{ user.first_name }} {{ user.last_name|default:user.username }}" readonly>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-bold text-muted">
+                  <i class="fas fa-calendar me-1"></i>Fecha
+                </label>
+                <input type="text" class="form-control bg-light"
+                       value="{% now 'd/m/Y H:i' %}" readonly>
+              </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 mt-4">
+              <a href="{% url 'agregar_conductor' %}" class="btn btn-outline-info">
+                <i class="fas fa-times me-1"></i> Cancelar
+              </a>
+              <button type="reset" class="btn btn-outline-secondary">
+                <i class="fas fa-eraser me-1"></i> Limpiar
+              </button>
+              <button type="submit" class="btn btn-info text-white">
+                <i class="fas fa-save me-1"></i> Guardar Conductor
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row justify-content-center mt-4">
+    <div class="col-md-10">
+      <div class="card shadow">
+        <div class="card-header bg-success text-white">
+          <h5 class="mb-0">
+            <i class="fas fa-list me-2"></i>Conductores Registrados
+          </h5>
+        </div>
+
+        <div class="card-body">
+          <div id="alertasConductores"></div>
+
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label for="filtro_documento_conductor" class="form-label fw-bold text-muted">
+                <i class="fas fa-id-card me-1"></i>Filtrar por documento
+              </label>
+              <input type="text" class="form-control" id="filtro_documento_conductor" placeholder="Ingrese documento">
+              <small class="text-muted">Deja vacío para ver los 10 más recientes</small>
+            </div>
+            <div class="col-md-6 d-flex align-items-end gap-2">
+              <button type="button" class="btn btn-sm btn-success" onclick="filtrarConductores()">
+                <i class="fas fa-search me-1"></i>Buscar
+              </button>
+              <button type="button" class="btn btn-sm btn-secondary" onclick="limpiarFiltroConductores()">
+                <i class="fas fa-redo me-1"></i>Limpiar
+              </button>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-hover table-sm" id="tablaConductores">
+              <thead class="table-light">
+                <tr>
+                  <th>ID</th>
+                  <th>Documento</th>
+                  <th>Nombre</th>
+                  <th>Teléfono</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td colspan="5" class="text-center text-muted py-3">
+                    <i class="fas fa-hourglass-start me-2"></i>Cargando conductores...
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row justify-content-center mt-4">
+    <div class="col-md-10">
+      <div class="card border-info">
+        <div class="card-body">
+          <h6 class="card-title text-info">
+            <i class="fas fa-lightbulb me-2"></i>Consejos para registrar conductores
+          </h6>
+          <div class="row">
+            <div class="col-md-6">
+              <ul class="list-unstyled mb-0">
+                <li><i class="fas fa-check text-success me-2"></i>Verifica que el documento no este repetido</li>
+                <li><i class="fas fa-check text-success me-2"></i>Registra un telefono de contacto</li>
+                <li><i class="fas fa-check text-success me-2"></i>Usa el nombre completo del conductor</li>
+              </ul>
+            </div>
+            <div class="col-md-6">
+              <ul class="list-unstyled mb-0">
+                <li><i class="fas fa-info-circle text-info me-2"></i>Los campos con * son obligatorios</li>
+                <li><i class="fas fa-info-circle text-info me-2"></i>Solo se permiten numeros en documento</li>
+                <li><i class="fas fa-info-circle text-info me-2"></i>Puedes actualizar datos mas adelante</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="modalEditarConductor" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-warning">
+        <h5 class="modal-title">Editar Conductor</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form id="formEditarConductor" method="POST">
+        <div class="modal-body">
+          <input type="hidden" id="conductor_id_edit" name="conductor_id">
+          {% csrf_token %}
+
+          <div id="alertasModalConductor"></div>
+
+          <div class="mb-3">
+            <label for="documento_edit" class="form-label fw-bold text-info">
+              <i class="fas fa-id-card me-1"></i>Documento
+            </label>
+            <input type="text" class="form-control border-info" id="documento_edit" name="documento" required>
+          </div>
+
+          <div class="mb-3">
+            <label for="nombre_edit" class="form-label fw-bold text-info">
+              <i class="fas fa-user me-1"></i>Nombre Completo
+            </label>
+            <input type="text" class="form-control border-info" id="nombre_edit" name="nombre" required>
+          </div>
+
+          <div class="mb-3">
+            <label for="telefono_edit" class="form-label fw-bold text-info">
+              <i class="fas fa-phone me-1"></i>Teléfono
+            </label>
+            <input type="tel" class="form-control border-info" id="telefono_edit" name="telefono" required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="submit" class="btn btn-warning text-white">
+            <i class="fas fa-save me-1"></i>Guardar Cambios
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="modalExitoConductor" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-success">
+      <div class="modal-header bg-success text-white">
+        <h5 class="modal-title">
+          <i class="fas fa-check-circle me-2"></i>¡Éxito!
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body text-center py-4">
+        <i class="fas fa-check-circle fa-4x text-success mb-3"></i>
+        <h6 class="mb-0">Conductor actualizado correctamente</h6>
+        <p class="text-muted small mt-2 mb-1">Los cambios se han guardado exitosamente</p>
+        <p class="text-muted small mb-0">Este mensaje se cerrará automáticamente en <span id="contadorExitoConductor">60</span> segundos</p>
+      </div>
+      <div class="modal-footer justify-content-center">
+        <button type="button" class="btn btn-success" data-bs-dismiss="modal">
+          <i class="fas fa-check me-1"></i>Aceptar
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function() {
+    const urlListarConductores = "{% url 'listar_conductores_ajax' %}";
+    const urlObtenerConductor = "{% url 'obtener_conductor_ajax' conductor_id=0 %}".replace('/0/', '/');
+    const urlEditarConductor = "{% url 'editar_conductor_ajax' %}";
+    const modalEditarConductorElement = document.getElementById('modalEditarConductor');
+    const modalExitoConductorElement = document.getElementById('modalExitoConductor');
+    const formEditarConductor = document.getElementById('formEditarConductor');
+    const tablaConductoresBody = document.querySelector('#tablaConductores tbody');
+    const alertaConductores = document.getElementById('alertasConductores');
+    const alertaModalConductor = document.getElementById('alertasModalConductor');
+    const contadorExitoConductor = document.getElementById('contadorExitoConductor');
+    let modalEditarConductorInstance = null;
+    let modalExitoConductorInstance = null;
+    let timeoutExitoConductor = null;
+    let intervalExitoConductor = null;
+
+    document.addEventListener('DOMContentLoaded', function() {
+      modalEditarConductorInstance = new bootstrap.Modal(modalEditarConductorElement);
+      modalExitoConductorInstance = new bootstrap.Modal(modalExitoConductorElement);
+      inicializarValidacionesConductor();
+      cargarConductores();
+
+      formEditarConductor.addEventListener('submit', function(event) {
+        event.preventDefault();
+        guardarConductor();
+      });
+
+      modalExitoConductorElement.addEventListener('hidden.bs.modal', limpiarTemporizadoresExitoConductor);
+    });
+
+    function inicializarValidacionesConductor() {
+      ['nombre', 'nombre_edit'].forEach(function(id) {
+        document.getElementById(id).addEventListener('input', function() {
+          this.value = this.value.replace(/\b\w/g, function(letter) { return letter.toUpperCase(); });
+        });
+      });
+
+      ['telefono', 'telefono_edit'].forEach(function(id) {
+        document.getElementById(id).addEventListener('input', function() {
+          this.value = this.value.replace(/[^+\d\s]/g, '');
+        });
+      });
+
+      ['documento', 'documento_edit'].forEach(function(id) {
+        document.getElementById(id).addEventListener('input', function() {
+          this.value = this.value.replace(/[^0-9]/g, '');
+        });
+      });
+    }
+
+    function mostrarAlerta(contenedor, tipo, mensaje) {
+      contenedor.innerHTML = `
+        <div class="alert alert-${tipo} alert-dismissible fade show mb-3" role="alert">
+          <i class="fas ${tipo === 'danger' ? 'fa-exclamation-triangle' : 'fa-info-circle'} me-2"></i>${mensaje}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+      `;
+    }
+
+    function limpiarAlertas() {
+      alertaConductores.innerHTML = '';
+      alertaModalConductor.innerHTML = '';
+    }
+
+    function validarDatosConductor(datos) {
+      if (!datos.documento || !datos.nombre || !datos.telefono) {
+        return 'Documento, nombre y teléfono son obligatorios.';
+      }
+
+      if (!/^\d+$/.test(datos.documento)) {
+        return 'El documento solo debe contener números.';
+      }
+
+      return null;
+    }
+
+    window.cargarConductores = function cargarConductores() {
+      limpiarAlertas();
+      tablaConductoresBody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3"><i class="fas fa-spinner fa-spin me-2"></i>Cargando conductores...</td></tr>';
+
+      fetch(urlListarConductores)
+        .then(function(response) { return response.json(); })
+        .then(function(data) {
+          if (data.success) {
+            renderizarTablaConductores(data.conductores || []);
+          } else {
+            mostrarAlerta(alertaConductores, 'danger', 'Error al cargar conductores: ' + data.error);
+            renderizarTablaConductores([]);
+          }
+        })
+        .catch(function() {
+          mostrarAlerta(alertaConductores, 'danger', 'No fue posible cargar los conductores.');
+          renderizarTablaConductores([]);
+        });
+    };
+
+    window.renderizarTablaConductores = function renderizarTablaConductores(conductores) {
+      if (!conductores.length) {
+        tablaConductoresBody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3"><i class="fas fa-inbox me-2"></i>No hay conductores registrados</td></tr>';
+        return;
+      }
+
+      tablaConductoresBody.innerHTML = conductores.map(function(conductor) {
+        return `
+          <tr>
+            <td><strong>#${conductor.id}</strong></td>
+            <td>${conductor.documento || 'N/A'}</td>
+            <td>${conductor.nombre || 'N/A'}</td>
+            <td>${conductor.telefono || 'N/A'}</td>
+            <td>
+              <button type="button" class="btn btn-sm btn-warning" onclick="abrirModalEditarConductor(${conductor.id})">
+                <i class="fas fa-edit me-1"></i>Editar
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    };
+
+    window.filtrarConductores = function filtrarConductores() {
+      const documento = document.getElementById('filtro_documento_conductor').value.trim();
+      limpiarAlertas();
+
+      fetch(urlListarConductores)
+        .then(function(response) { return response.json(); })
+        .then(function(data) {
+          if (!data.success) {
+            mostrarAlerta(alertaConductores, 'danger', 'Error al filtrar conductores: ' + data.error);
+            return;
+          }
+
+          const conductoresFiltrados = (data.conductores || []).filter(function(conductor) {
+            const documentoConductor = String(conductor.documento || '').toLowerCase();
+            return !documento || documentoConductor.includes(documento.toLowerCase());
+          });
+
+          renderizarTablaConductores(conductoresFiltrados);
+
+          if (documento && !conductoresFiltrados.length) {
+            mostrarAlerta(alertaConductores, 'info', 'No se encontraron conductores con el documento indicado.');
+          }
+        })
+        .catch(function() {
+          mostrarAlerta(alertaConductores, 'danger', 'No fue posible aplicar el filtro de conductores.');
+        });
+    };
+
+    window.limpiarFiltroConductores = function limpiarFiltroConductores() {
+      document.getElementById('filtro_documento_conductor').value = '';
+      cargarConductores();
+    };
+
+    window.abrirModalEditarConductor = function abrirModalEditarConductor(conductorId) {
+      limpiarAlertas();
+      fetch(urlObtenerConductor + conductorId + '/')
+        .then(function(response) { return response.json(); })
+        .then(function(data) {
+          if (data.success) {
+            const conductor = data.conductor;
+            document.getElementById('conductor_id_edit').value = conductor.id;
+            document.getElementById('documento_edit').value = conductor.documento || '';
+            document.getElementById('nombre_edit').value = conductor.nombre || '';
+            document.getElementById('telefono_edit').value = conductor.telefono || '';
+            alertaModalConductor.innerHTML = '';
+            modalEditarConductorInstance.show();
+          } else {
+            mostrarAlerta(alertaConductores, 'danger', 'Error al cargar el conductor: ' + data.error);
+          }
+        })
+        .catch(function() {
+          mostrarAlerta(alertaConductores, 'danger', 'No fue posible cargar la información del conductor.');
+        });
+    };
+
+    window.guardarConductor = function guardarConductor() {
+      const datos = {
+        documento: document.getElementById('documento_edit').value.trim(),
+        nombre: document.getElementById('nombre_edit').value.trim(),
+        telefono: document.getElementById('telefono_edit').value.trim()
+      };
+      const errorValidacion = validarDatosConductor(datos);
+
+      if (errorValidacion) {
+        mostrarAlerta(alertaModalConductor, 'danger', errorValidacion);
+        return;
+      }
+
+      const formData = new FormData(formEditarConductor);
+
+      fetch(urlEditarConductor, {
+        method: 'POST',
+        body: formData
+      })
+        .then(function(response) { return response.json(); })
+        .then(function(data) {
+          if (data.success) {
+            modalEditarConductorInstance.hide();
+            cargarConductores();
+            mostrarModalExitoConductor();
+          } else {
+            mostrarAlerta(alertaModalConductor, 'danger', data.error || 'No fue posible actualizar el conductor.');
+          }
+        })
+        .catch(function() {
+          mostrarAlerta(alertaModalConductor, 'danger', 'Ocurrió un error al actualizar el conductor.');
+        });
+    };
+
+    function mostrarModalExitoConductor() {
+      limpiarTemporizadoresExitoConductor();
+      let segundosRestantes = 60;
+      contadorExitoConductor.textContent = String(segundosRestantes);
+      modalExitoConductorInstance.show();
+
+      intervalExitoConductor = window.setInterval(function() {
+        segundosRestantes -= 1;
+        contadorExitoConductor.textContent = String(segundosRestantes);
+      }, 1000);
+
+      timeoutExitoConductor = window.setTimeout(function() {
+        modalExitoConductorInstance.hide();
+      }, 60000);
+    }
+
+    function limpiarTemporizadoresExitoConductor() {
+      if (timeoutExitoConductor) {
+        window.clearTimeout(timeoutExitoConductor);
+        timeoutExitoConductor = null;
+      }
+
+      if (intervalExitoConductor) {
+        window.clearInterval(intervalExitoConductor);
+        intervalExitoConductor = null;
+      }
+    }
+  })();
+</script>
+
+{% endblock %}

@@ -1,0 +1,174 @@
+{% extends 'base.html' %}
+
+{% block body %}
+    <div class="container mt-4">
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+    
+                <!-- Card principal -->
+                <div class="card shadow">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-search me-2"></i>Hola! {{ user.first_name|default:user.username }}, Busca la categoria que deseas modificar
+                        </h5>
+                    </div>
+    
+                    <div class="card-body">
+    
+                        <!-- Formulario de búsqueda -->
+                        <form method="GET" action="{% url 'modificar_categoria' %}" class="mb-4">
+    
+                            <!-- Mensajes -->
+                            {% if messages %}
+                            {% for message in messages %}
+                            {% if message.tags == 'success' %}
+                            <div class="alert alert-success alert-dismissible fade show border-0 shadow-sm" role="alert">
+                                <div class="d-flex align-items-center">
+                                    <i class="fas fa-check-circle fa-lg me-3 text-success"></i>
+                                    <div>
+                                        <strong>¡Éxito!</strong><br>
+                                        {{ message }}
+                                    </div>
+                                </div>
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                            {% elif message.tags == 'error' %}
+                            <div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm" role="alert">
+                                <div class="d-flex align-items-center">
+                                    <i class="fas fa-exclamation-triangle fa-lg me-3 text-danger"></i>
+                                    <div>
+                                        <strong>Error</strong><br>
+                                        {{ message }}
+                                    </div>
+                                </div>
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                            {% elif message.tags == 'warning' %}
+                            <div class="alert alert-warning alert-dismissible fade show border-0 shadow-sm" role="alert">
+                                <div class="d-flex align-items-center">
+                                    <i class="fas fa-exclamation-circle fa-lg me-3 text-warning"></i>
+                                    <div>
+                                        <strong>Advertencia</strong><br>
+                                        {{ message }}
+                                    </div>
+                                </div>
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                            {% else %}
+                            <div class="alert alert-info alert-dismissible fade show border-0 shadow-sm" role="alert">
+                                <div class="d-flex align-items-center">
+                                    <i class="fas fa-info-circle fa-lg me-3 text-info"></i>
+                                    <div>{{ message }}</div>
+                                </div>
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                            {% endif %}
+                            {% endfor %}
+                            {% endif %}
+    
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <label for="nombre_categoria" class="form-label fw-bold">
+                                        <i class="fas fa-tag me-1"></i>Nombre de la categoria a modificar
+                                    </label>
+                                    <input type="text" class="form-control border-info" 
+                                           id="nombre_categoria" name="nombre_categoria"
+                                           placeholder="Ingrese el nombre de la categoria" 
+                                           value="{{ nombre_categoria }}" style="text-transform: uppercase;" autofocus>
+                                </div>
+                                <div class="col-md-4 d-flex align-items-end">
+                                    <button type="submit" class="btn btn-info w-100">
+                                        <i class="fas fa-search me-1"></i>Buscar
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+
+                        <!-- ✅ CORRECCIÓN: Formulario de edición (solo si encontró la categoría) -->
+                        {% if categoria %}
+                        <div class="card border-success">
+                            <div class="card-header bg-success text-white">
+                                <h6 class="mb-0">
+                                    <i class="fas fa-edit me-2"></i>Modificar Categoría: {{ categoria.nombre }}
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <form method="POST" action="{% url 'modificar_categoria' %}">
+                                    {% csrf_token %}
+                                    <!-- ✅ CORRECCIÓN: Enviar ID de la categoría -->
+                                    <input type="hidden" name="categoria_id" value="{{ categoria.id }}">
+                                    
+                                    <!-- Nombre actual -->
+                                    <div class="mb-3">
+                                        <label for="nombre_actual" class="form-label fw-bold text-muted">
+                                            <i class="fas fa-tag me-1"></i>Nombre Actual
+                                        </label>
+                                        <input type="text" class="form-control bg-light" 
+                                               id="nombre_actual" 
+                                               value="{{ categoria.nombre }}" readonly>
+                                    </div>
+                                    
+                                    <!-- Nuevo nombre -->
+                                    <div class="mb-3">
+                                        <label for="nombre" class="form-label fw-bold text-info">
+                                            <i class="fas fa-edit me-1"></i>Nuevo Nombre <span class="text-danger">*</span>
+                                        </label>
+                                        <input type="text" class="form-control border-info" 
+                                               id="nombre" name="nombre" 
+                                               value="{{ form_data.nombre|default:categoria.nombre }}"
+                                               style="text-transform: uppercase;" required>
+                                    </div>
+
+                                    <!-- Estado -->
+                                    <div class="mb-3">
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input border-info" type="checkbox" 
+                                                   role="switch" id="activo" name="activo" 
+                                                   {% if form_data.activo == 'on' or categoria.estado_categoria and not form_data %}checked{% endif %}>
+                                            <label class="form-check-label fw-bold text-info" for="activo">
+                                                <i class="fas fa-toggle-on me-1"></i>Categoría Activa
+                                            </label>
+                                        </div>
+                                    </div>
+
+                                   
+                                    
+                                    <!-- Botones -->
+                                    <div class="d-flex justify-content-end gap-2">
+                                        <a href="{% url 'modificar_categoria' %}" class="btn btn-outline-info">
+                                            <i class="fas fa-arrow-left me-1"></i>Nueva Búsqueda
+                                        </a>
+                                        <button type="submit" class="btn btn-success">
+                                            <i class="fas fa-save me-1"></i>Actualizar Categoría
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                        {% endif %}
+    
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const nombreCategoriaInput = document.getElementById('nombre_categoria');
+            if (nombreCategoriaInput) {
+                nombreCategoriaInput.addEventListener('input', function () {
+                    this.value = this.value.toUpperCase();
+                });
+            }
+
+            const nombreInput = document.getElementById('nombre');
+            if (nombreInput) {
+                nombreInput.addEventListener('input', function () {
+                    this.value = this.value.toUpperCase();
+                });
+            }
+        });
+    </script>
+
+{% endblock %}

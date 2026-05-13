@@ -1,0 +1,323 @@
+{% extends 'base.html' %}
+
+{% load static %}
+
+{% block title %}Agregar Gasto Taxi{% endblock %}
+
+{% block body %}
+<div class="container mt-4">
+
+  <div class="row justify-content-center">
+    <div class="col-md-10">
+      <div class="card shadow">
+        <div class="card-header bg-info text-white">
+          <h5 class="mb-0">
+            <i class="fas fa-receipt me-2"></i>Hola! {{ user.first_name|default:user.username }}, registra un gasto del taxi
+          </h5>
+        </div>
+
+        <div class="card-body">
+          <form method="POST" action="{% url 'agregar_gasto_taxi' %}">
+            {% if messages %}
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show mb-3" role="alert">
+              {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% endfor %}
+            {% endif %}
+
+            {% csrf_token %}
+
+            <div class="row mb-3">
+              <div class="col-md-6">
+                <label for="taxi_id" class="form-label fw-bold text-info">
+                  <i class="fas fa-taxi me-1"></i>Taxi <span class="text-danger">*</span>
+                </label>
+                <select class="form-select border-info" id="taxi_id" name="taxi_id" required>
+                  <option value="">Seleccione un taxi</option>
+                  {% for taxi in taxis %}
+                  <option value="{{ taxi.id }}" {% if form_data.taxi_id == taxi.id|stringformat:"s" %}selected{% endif %}>
+                    {{ taxi.placa }} - {{ taxi.marca }} {{ taxi.modelo }}
+                  </option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label for="categoria_gasto" class="form-label fw-bold text-info">
+                  <i class="fas fa-tags me-1"></i>Categoría <span class="text-danger">*</span>
+                </label>
+                <select class="form-select border-info" id="categoria_gasto" name="categoria_gasto" required>
+                  <option value="">Seleccione una categoría</option>
+                  {% for valor, etiqueta in categorias_gasto %}
+                  <option value="{{ valor }}" {% if form_data.categoria_gasto == valor %}selected{% endif %}>{{ etiqueta }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label for="descripcion_gasto" class="form-label fw-bold text-info">
+                <i class="fas fa-align-left me-1"></i>Descripción <span class="text-danger">*</span>
+              </label>
+              <input type="text" class="form-control border-info" id="descripcion_gasto" name="descripcion_gasto"
+                     value="{{ form_data.descripcion_gasto|default:'' }}" maxlength="255" required>
+            </div>
+
+            <div class="row mb-3">
+              <div class="col-md-6">
+                <label for="valor_gasto" class="form-label fw-bold text-info">
+                  <i class="fas fa-dollar-sign me-1"></i>Valor del Gasto <span class="text-danger">*</span>
+                </label>
+                <input type="number" class="form-control border-info" id="valor_gasto" name="valor_gasto"
+                       value="{{ form_data.valor_gasto|default:'' }}" min="1" step="0.01" required>
+              </div>
+              <div class="col-md-6">
+                <label for="fecha_gasto" class="form-label fw-bold text-info">
+                  <i class="fas fa-calendar me-1"></i>Fecha de Gasto <span class="text-danger">*</span>
+                </label>
+                <input type="datetime-local" class="form-control border-info" id="fecha_gasto" name="fecha_gasto"
+                       value="{{ form_data.fecha_gasto|default:'' }}" required>
+              </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 mt-4">
+              <a href="{% url 'agregar_gasto_taxi' %}" class="btn btn-outline-info">
+                <i class="fas fa-times me-1"></i> Cancelar
+              </a>
+              <button type="reset" class="btn btn-outline-secondary">
+                <i class="fas fa-eraser me-1"></i> Limpiar
+              </button>
+              <button type="submit" class="btn btn-info text-white">
+                <i class="fas fa-save me-1"></i> Guardar Gasto
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row justify-content-center mt-4">
+    <div class="col-md-10">
+      <div class="card shadow">
+        <div class="card-header bg-success text-white">
+          <h5 class="mb-0"><i class="fas fa-list me-2"></i>Gastos Registrados</h5>
+        </div>
+        <div class="card-body">
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label for="filtro_fecha" class="form-label fw-bold text-muted">
+                <i class="fas fa-calendar me-1"></i>Filtrar por fecha
+              </label>
+              <input type="date" class="form-control" id="filtro_fecha">
+              <small class="text-muted">Deja vacío para ver los 10 más recientes</small>
+            </div>
+            <div class="col-md-6 d-flex align-items-end gap-2">
+              <button type="button" class="btn btn-sm btn-success" onclick="filtrarGastos()">
+                <i class="fas fa-search me-1"></i>Buscar
+              </button>
+              <button type="button" class="btn btn-sm btn-secondary" onclick="limpiarFiltroGastos()">
+                <i class="fas fa-redo me-1"></i>Limpiar
+              </button>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-hover table-sm" id="tablaGastos">
+              <thead class="table-light">
+                <tr>
+                  <th>ID</th>
+                  <th>Taxi</th>
+                  <th>Categoría</th>
+                  <th>Descripción</th>
+                  <th>Valor</th>
+                  <th>Fecha</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td colspan="7" class="text-center text-muted py-3">
+                    <i class="fas fa-hourglass-start me-2"></i>Cargando gastos...
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="modalEditarGasto" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-warning">
+        <h5 class="modal-title">Editar Gasto Taxi</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form id="formEditarGasto" method="POST">
+        <div class="modal-body">
+          <input type="hidden" id="gasto_id_edit" name="gasto_id">
+          {% csrf_token %}
+
+          <div class="mb-3">
+            <label for="taxi_id_edit" class="form-label fw-bold text-info">Taxi</label>
+            <select class="form-select border-info" id="taxi_id_edit" name="taxi_id" required>
+              {% for taxi in taxis %}
+              <option value="{{ taxi.id }}">{{ taxi.placa }} - {{ taxi.marca }} {{ taxi.modelo }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label for="categoria_gasto_edit" class="form-label fw-bold text-info">Categoría</label>
+            <select class="form-select border-info" id="categoria_gasto_edit" name="categoria_gasto" required>
+              {% for valor, etiqueta in categorias_gasto %}
+              <option value="{{ valor }}">{{ etiqueta }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label for="descripcion_gasto_edit" class="form-label fw-bold text-info">Descripción</label>
+            <input type="text" class="form-control border-info" id="descripcion_gasto_edit" name="descripcion_gasto" maxlength="255" required>
+          </div>
+
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label for="valor_gasto_edit" class="form-label fw-bold text-info">Valor</label>
+              <input type="number" class="form-control border-info" id="valor_gasto_edit" name="valor_gasto" min="1" step="0.01" required>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label for="fecha_gasto_edit" class="form-label fw-bold text-info">Fecha</label>
+              <input type="datetime-local" class="form-control border-info" id="fecha_gasto_edit" name="fecha_gasto" required>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="submit" class="btn btn-warning text-white">
+            <i class="fas fa-save me-1"></i>Guardar Cambios
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+  const urlListarGastos = "{% url 'listar_gastos_taxi_ajax' %}";
+  const urlObtenerGasto = "{% url 'obtener_gasto_taxi_ajax' gasto_id=0 %}".replace('/0/', '/');
+  const urlEditarGasto = "{% url 'editar_gasto_taxi_ajax' %}";
+
+  document.addEventListener('DOMContentLoaded', function() {
+    cargarGastos();
+    establecerFechaActual();
+    document.getElementById('formEditarGasto').addEventListener('submit', function(e) {
+      e.preventDefault();
+      guardarGasto();
+    });
+  });
+
+  function establecerFechaActual() {
+    const fechaInput = document.getElementById('fecha_gasto');
+    if (!fechaInput.value) {
+      const ahora = new Date();
+      const offset = ahora.getTimezoneOffset();
+      const fechaLocal = new Date(ahora.getTime() - (offset * 60 * 1000));
+      fechaInput.value = fechaLocal.toISOString().slice(0, 16);
+    }
+  }
+
+  function cargarGastos() {
+    const fecha = document.getElementById('filtro_fecha').value;
+    let url = urlListarGastos;
+    if (fecha) {
+      url += '?fecha=' + fecha;
+    }
+
+    fetch(url)
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          renderizarTabla(data.gastos || []);
+        } else {
+          renderizarTabla([]);
+        }
+      })
+      .catch(() => renderizarTabla([]));
+  }
+
+  function renderizarTabla(gastos) {
+    const tbody = document.querySelector('#tablaGastos tbody');
+    if (!gastos.length) {
+      tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-3"><i class="fas fa-inbox me-2"></i>No hay gastos registrados</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = gastos.map(gasto => `
+      <tr>
+        <td><strong>#${gasto.id}</strong></td>
+        <td>${gasto.taxi}</td>
+        <td>${gasto.categoria_gasto}</td>
+        <td>${gasto.descripcion_gasto}</td>
+        <td><span class="badge bg-success">$${gasto.valor_gasto.split('.')[0]}</span></td>
+        <td><small>${gasto.fecha_gasto}</small></td>
+        <td>
+          <button type="button" class="btn btn-sm btn-warning" onclick="abrirModalEditarGasto(${gasto.id})">
+            <i class="fas fa-edit me-1"></i>Editar
+          </button>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  function filtrarGastos() {
+    cargarGastos();
+  }
+
+  function limpiarFiltroGastos() {
+    document.getElementById('filtro_fecha').value = '';
+    cargarGastos();
+  }
+
+  function abrirModalEditarGasto(gastoId) {
+    fetch(urlObtenerGasto + gastoId + '/')
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          const gasto = data.gasto;
+          document.getElementById('gasto_id_edit').value = gasto.id;
+          document.getElementById('taxi_id_edit').value = gasto.taxi_id;
+          document.getElementById('categoria_gasto_edit').value = gasto.categoria_gasto;
+          document.getElementById('descripcion_gasto_edit').value = gasto.descripcion_gasto;
+          document.getElementById('valor_gasto_edit').value = Math.floor(parseFloat(gasto.valor_gasto));
+          document.getElementById('fecha_gasto_edit').value = gasto.fecha_gasto.slice(0, 16);
+          new bootstrap.Modal(document.getElementById('modalEditarGasto')).show();
+        }
+      });
+  }
+
+  function guardarGasto() {
+    const formData = new FormData(document.getElementById('formEditarGasto'));
+    fetch(urlEditarGasto, {
+      method: 'POST',
+      body: formData
+    })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          bootstrap.Modal.getInstance(document.getElementById('modalEditarGasto')).hide();
+          cargarGastos();
+        } else {
+          alert('Error: ' + data.error);
+        }
+      })
+      .catch(() => alert('Error al actualizar gasto'));
+  }
+</script>
+
+{% endblock %}

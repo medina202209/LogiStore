@@ -1,0 +1,455 @@
+{% extends 'base.html' %}
+
+{% load static %}
+
+{% block title %}Agregar Entrega{% endblock %}
+
+{% block body %}
+<div class="container mt-4">
+
+  <div class="row justify-content-center">
+    <div class="col-md-10">
+      <div class="card shadow">
+        <div class="card-header bg-info text-white">
+          <h5 class="mb-0">
+            <i class="fas fa-hand-holding-usd me-2"></i>Hola! {{ user.first_name|default:user.username }}, registra una nueva entrega
+          </h5>
+        </div>
+
+        <div class="card-body">
+          <form method="POST" action="{% url 'agregar_entrega' %}">
+
+            {% if messages %}
+            {% for message in messages %}
+            {% if message.tags == 'success' %}
+            <div class="alert alert-success alert-dismissible fade show mb-3" role="alert">
+              <i class="fas fa-check-circle me-2"></i>
+              <strong>¡Exito!</strong> {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% elif message.tags == 'error' %}
+            <div class="alert alert-danger alert-dismissible fade show mb-3" role="alert">
+              <i class="fas fa-exclamation-triangle me-2"></i>
+              <strong>Error:</strong> {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% elif message.tags == 'warning' %}
+            <div class="alert alert-warning alert-dismissible fade show mb-3" role="alert">
+              <i class="fas fa-exclamation-circle me-2"></i>
+              <strong>Advertencia:</strong> {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% else %}
+            <div class="alert alert-info alert-dismissible fade show mb-3" role="alert">
+              <i class="fas fa-info-circle me-2"></i>
+              {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% endif %}
+            {% endfor %}
+            {% endif %}
+
+            {% csrf_token %}
+
+            <div class="row mb-3">
+              <div class="col-md-6">
+                <label for="taxi_id" class="form-label fw-bold text-info">
+                  <i class="fas fa-taxi me-1"></i>Taxi <span class="text-danger">*</span>
+                </label>
+                <select class="form-select border-info" id="taxi_id" name="taxi_id" required>
+                  <option value="">Seleccione un taxi</option>
+                  {% for taxi in taxis %}
+                  <option value="{{ taxi.id }}" {% if form_data.taxi_id == taxi.id|stringformat:"s" %}selected{% endif %}>
+                    {{ taxi.placa }} - {{ taxi.marca }} {{ taxi.modelo }}
+                  </option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label for="conductor_id" class="form-label fw-bold text-info">
+                  <i class="fas fa-id-badge me-1"></i>Conductor <span class="text-danger">*</span>
+                </label>
+                <select class="form-select border-info" id="conductor_id" name="conductor_id" required>
+                  <option value="">Seleccione un conductor</option>
+                  {% for conductor in conductores %}
+                  <option value="{{ conductor.id }}" {% if form_data.conductor_id == conductor.id|stringformat:"s" %}selected{% endif %}>
+                    {{ conductor.nombre }} - {{ conductor.documento }}
+                  </option>
+                  {% endfor %}
+                </select>
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label for="valor_entrega" class="form-label fw-bold text-info">
+                <i class="fas fa-dollar-sign me-1"></i>Valor de Entrega <span class="text-danger">*</span>
+              </label>
+              <input type="number" class="form-control border-info" id="valor_entrega" name="valor_entrega"
+                     value="{{ form_data.valor_entrega|default:'' }}"
+                     min="1" step="0.01" placeholder="Ej: 50000" required>
+            </div>
+
+            <div class="row mb-3">
+              <div class="col-md-6">
+                <label class="form-label fw-bold text-muted">
+                  <i class="fas fa-user me-1"></i>Registrado por
+                </label>
+                <input type="text" class="form-control bg-light"
+                       value="{{ user.first_name }} {{ user.last_name|default:user.username }}" readonly>
+              </div>
+              <div class="col-md-6">
+                <label for="fecha_entrega" class="form-label fw-bold text-info">
+                  <i class="fas fa-calendar me-1"></i>Fecha de Entrega <span class="text-danger">*</span>
+                </label>
+                <input type="datetime-local" class="form-control border-info" 
+                       id="fecha_entrega" name="fecha_entrega"
+                       value="{{ form_data.fecha_entrega|default:'' }}" required>
+                <small class="text-muted d-block mt-1">
+                  <i class="fas fa-info-circle me-1"></i>Puedes registrar entregas del mismo día o días posteriores
+                </small>
+              </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 mt-4">
+              <a href="{% url 'agregar_entrega' %}" class="btn btn-outline-info">
+                <i class="fas fa-times me-1"></i> Cancelar
+              </a>
+              <button type="reset" class="btn btn-outline-secondary">
+                <i class="fas fa-eraser me-1"></i> Limpiar
+              </button>
+              <button type="submit" class="btn btn-info text-white">
+                <i class="fas fa-save me-1"></i> Guardar Entrega
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row justify-content-center mt-4">
+    <div class="col-md-10">
+      <div class="card shadow">
+        <div class="card-header bg-success text-white">
+          <h5 class="mb-0">
+            <i class="fas fa-list me-2"></i>Entregas Registradas
+          </h5>
+        </div>
+
+        <div class="card-body">
+          <!-- Filtro por fecha -->
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label for="filtro_fecha" class="form-label fw-bold text-muted">
+                <i class="fas fa-calendar me-1"></i>Filtrar por fecha
+              </label>
+              <input type="date" class="form-control" id="filtro_fecha">
+              <small class="text-muted">Deja vacío para ver las 10 más recientes</small>
+            </div>
+            <div class="col-md-6 d-flex align-items-end gap-2">
+              <button type="button" class="btn btn-sm btn-success" onclick="filtrarEntregas()">
+                <i class="fas fa-search me-1"></i>Buscar
+              </button>
+              <button type="button" class="btn btn-sm btn-secondary" onclick="limpiarFiltro()">
+                <i class="fas fa-redo me-1"></i>Limpiar
+              </button>
+            </div>
+          </div>
+
+          <!-- Tabla de entregas -->
+          <div class="table-responsive">
+            <table class="table table-hover table-sm" id="tablaEntregas">
+              <thead class="table-light">
+                <tr>
+                  <th>ID</th>
+                  <th>Taxi</th>
+                  <th>Conductor</th>
+                  <th>Valor</th>
+                  <th>Fecha</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td colspan="6" class="text-center text-muted py-3">
+                    <i class="fas fa-hourglass-start me-2"></i>Cargando entregas...
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row justify-content-center mt-4">
+    <div class="col-md-10">
+      <div class="card border-info">
+        <div class="card-body">
+          <h6 class="card-title text-info">
+            <i class="fas fa-lightbulb me-2"></i>Consejos para registrar entregas
+          </h6>
+          <div class="row">
+            <div class="col-md-6">
+              <ul class="list-unstyled mb-0">
+                <li><i class="fas fa-check text-success me-2"></i>Selecciona taxi y conductor activos</li>
+                <li><i class="fas fa-check text-success me-2"></i>Valida el valor antes de guardar</li>
+                <li><i class="fas fa-check text-success me-2"></i>Registra cada entrega por separado</li>
+              </ul>
+            </div>
+            <div class="col-md-6">
+              <ul class="list-unstyled mb-0">
+                <li><i class="fas fa-info-circle text-info me-2"></i>Todos los campos son obligatorios</li>
+                <li><i class="fas fa-info-circle text-info me-2"></i>El valor debe ser mayor a cero</li>
+                <li><i class="fas fa-info-circle text-info me-2"></i>Puedes editar entregas haciendo clic en editar</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal para editar entrega -->
+<div class="modal fade" id="modalEditarEntrega" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-warning">
+        <h5 class="modal-title" id="modalTitle">Editar Entrega</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form id="formEditarEntrega" method="POST">
+        <div class="modal-body">
+          <input type="hidden" id="entrega_id_edit" name="entrega_id">
+          {% csrf_token %}
+
+          <div class="mb-3">
+            <label for="taxi_id_edit" class="form-label fw-bold text-info">
+              <i class="fas fa-taxi me-1"></i>Taxi
+            </label>
+            <select class="form-select border-info" id="taxi_id_edit" name="taxi_id" required>
+              <option value="">Seleccione un taxi</option>
+              {% for taxi in taxis %}
+              <option value="{{ taxi.id }}">{{ taxi.placa }} - {{ taxi.marca }} {{ taxi.modelo }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label for="conductor_id_edit" class="form-label fw-bold text-info">
+              <i class="fas fa-id-badge me-1"></i>Conductor
+            </label>
+            <select class="form-select border-info" id="conductor_id_edit" name="conductor_id" required>
+              <option value="">Seleccione un conductor</option>
+              {% for conductor in conductores %}
+              <option value="{{ conductor.id }}">{{ conductor.nombre }} - {{ conductor.documento }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label for="valor_entrega_edit" class="form-label fw-bold text-info">
+              <i class="fas fa-dollar-sign me-1"></i>Valor de Entrega
+            </label>
+            <input type="number" class="form-control border-info" id="valor_entrega_edit" name="valor_entrega"
+                   min="1" step="0.01" required>
+          </div>
+
+          <div class="mb-3">
+            <label for="fecha_entrega_edit" class="form-label fw-bold text-info">
+              <i class="fas fa-calendar me-1"></i>Fecha de Entrega
+            </label>
+            <input type="datetime-local" class="form-control border-info" id="fecha_entrega_edit" name="fecha_entrega" required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="submit" class="btn btn-warning text-white">
+            <i class="fas fa-save me-1"></i>Guardar Cambios
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de confirmación de actualización -->
+<div class="modal fade" id="modalExitoActualizacion" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-success">
+      <div class="modal-header bg-success text-white">
+        <h5 class="modal-title">
+          <i class="fas fa-check-circle me-2"></i>¡Éxito!
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body text-center py-4">
+        <i class="fas fa-check-circle fa-4x text-success mb-3"></i>
+        <h6 class="mb-0">Entrega actualizada correctamente</h6>
+        <p class="text-muted small mt-2">Los cambios se han guardado exitosamente</p>
+      </div>
+      <div class="modal-footer justify-content-center">
+        <button type="button" class="btn btn-success" data-bs-dismiss="modal">
+          <i class="fas fa-check me-1"></i>Aceptar
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const urlListarEntregas = "{% url 'listar_entregas_ajax' %}";
+  const urlObtenerEntrega = "{% url 'obtener_entrega_ajax' entrega_id=0 %}".replace('/0/', '/');
+  const urlEditarEntrega = "{% url 'editar_entrega_ajax' %}";
+
+  // Cargar entregas al iniciar
+  document.addEventListener('DOMContentLoaded', function() {
+    cargarEntregas();
+    establecerFechaActual();
+    
+    // Manejar envío del formulario de edición
+    document.getElementById('formEditarEntrega').addEventListener('submit', function(e) {
+      e.preventDefault();
+      guardarEntrega();
+    });
+  });
+
+  function establecerFechaActual() {
+    const fechaInput = document.getElementById('fecha_entrega');
+    
+    // Si el campo está vacío, establecer la fecha actual
+    if (!fechaInput.value) {
+      const ahora = new Date();
+      const offset = ahora.getTimezoneOffset();
+      const fechaLocal = new Date(ahora.getTime() - (offset * 60 * 1000));
+      const fechaFormato = fechaLocal.toISOString().slice(0, 16);
+      fechaInput.value = fechaFormato;
+    }
+  }
+
+  function cargarEntregas() {
+    const fecha = document.getElementById('filtro_fecha').value;
+    let url = urlListarEntregas;
+    
+    if (fecha) {
+      url += '?fecha=' + fecha;
+    }
+    
+    fetch(url)
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          renderizarTabla(data.entregas);
+        } else {
+          console.error('Error:', data.error);
+          alert('Error al cargar entregas: ' + data.error);
+        }
+      })
+      .catch(error => console.error('Error:', error));
+  }
+
+  function renderizarTabla(entregas) {
+    const tbody = document.querySelector('#tablaEntregas tbody');
+    
+    if (entregas.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-3"><i class="fas fa-inbox me-2"></i>No hay entregas registradas</td></tr>';
+      return;
+    }
+    
+    tbody.innerHTML = entregas.map(entrega => `
+      <tr>
+        <td><strong>#${entrega.id}</strong></td>
+        <td>${entrega.taxi}</td>
+        <td>${entrega.conductor}</td>
+        <td><span class="badge bg-success">$${entrega.valor.split('.')[0]}</span></td>
+        <td><small>${entrega.fecha}</small></td>
+        <td>
+          <button type="button" class="btn btn-sm btn-warning" onclick="abrirModalEditar(${entrega.id})">
+            <i class="fas fa-edit me-1"></i>Editar
+          </button>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  function filtrarEntregas() {
+    cargarEntregas();
+  }
+
+  function limpiarFiltro() {
+    document.getElementById('filtro_fecha').value = '';
+    cargarEntregas();
+  }
+
+  function abrirModalEditar(entregaId) {
+    fetch(urlObtenerEntrega + entregaId + '/')
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          const entrega = data.entrega;
+          document.getElementById('entrega_id_edit').value = entrega.id;
+          document.getElementById('taxi_id_edit').value = entrega.taxi_id;
+          document.getElementById('conductor_id_edit').value = entrega.conductor_id;
+          document.getElementById('valor_entrega_edit').value = Math.floor(parseFloat(entrega.valor_entrega));
+          document.getElementById('fecha_entrega_edit').value = entrega.fecha_entrega.slice(0, 16);
+          
+          const modal = new bootstrap.Modal(document.getElementById('modalEditarEntrega'));
+          modal.show();
+        } else {
+          alert('Error: ' + data.error);
+        }
+      })
+      .catch(error => {
+        console.error('Error:', error);
+        alert('Error al cargar la entrega');
+      });
+  }
+
+  function guardarEntrega() {
+    const formData = new FormData(document.getElementById('formEditarEntrega'));
+    
+    fetch(urlEditarEntrega, {
+      method: 'POST',
+      body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        // Cerrar modal de edición
+        bootstrap.Modal.getInstance(document.getElementById('modalEditarEntrega')).hide();
+        
+        // Mostrar modal de éxito
+        const modalExito = new bootstrap.Modal(document.getElementById('modalExitoActualizacion'));
+        modalExito.show();
+        
+        // Crear timeout para cerrar automáticamente después de 1 minuto
+        let timeoutId = setTimeout(() => {
+          modalExito.hide();
+          cargarEntregas();
+        }, 60000); // 60 segundos
+        
+        // Permitir cerrar antes si el usuario hace clic en "Aceptar"
+        const btnAceptar = document.querySelector('#modalExitoActualizacion .btn-close, #modalExitoActualizacion .btn-success');
+        const cerrarManual = () => {
+          clearTimeout(timeoutId);
+          modalExito.hide();
+          cargarEntregas();
+          // Remover el listener después de usarlo
+          document.getElementById('modalExitoActualizacion').removeEventListener('hide.bs.modal', cerrarManual);
+        };
+        
+        document.getElementById('modalExitoActualizacion').addEventListener('hide.bs.modal', cerrarManual);
+      } else {
+        alert('Error: ' + data.error);
+      }
+    })
+    .catch(error => {
+      console.error('Error:', error);
+      alert('Error al actualizar la entrega');
+    });
+  }
+</script>
+
+{% endblock %}

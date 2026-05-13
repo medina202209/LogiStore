@@ -1,0 +1,516 @@
+{% extends 'base.html' %}
+
+{% load static %}
+
+{% block title %}Crear Propietario{% endblock %}
+
+{% block body %}
+<div class="container mt-4">
+
+  <div class="row justify-content-center">
+    <div class="col-md-10">
+      <div class="card shadow">
+        <div class="card-header bg-info text-white">
+          <h5 class="mb-0">
+            <i class="fas fa-user-tie me-2"></i>Hola! {{ user.first_name|default:user.username }}, registra un nuevo propietario de taxi
+          </h5>
+        </div>
+
+        <div class="card-body">
+          <form method="POST" action="{% url 'agregar_propietario' %}">
+
+            {% if messages %}
+            {% for message in messages %}
+            {% if message.tags == 'success' %}
+            <div class="alert alert-success alert-dismissible fade show mb-3" role="alert">
+              <i class="fas fa-check-circle me-2"></i>
+              <strong>¡Éxito!</strong> {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% elif message.tags == 'error' %}
+            <div class="alert alert-danger alert-dismissible fade show mb-3" role="alert">
+              <i class="fas fa-exclamation-triangle me-2"></i>
+              <strong>Error:</strong> {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% elif message.tags == 'warning' %}
+            <div class="alert alert-warning alert-dismissible fade show mb-3" role="alert">
+              <i class="fas fa-exclamation-circle me-2"></i>
+              <strong>Advertencia:</strong> {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% else %}
+            <div class="alert alert-info alert-dismissible fade show mb-3" role="alert">
+              <i class="fas fa-info-circle me-2"></i>
+              {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% endif %}
+            {% endfor %}
+            {% endif %}
+
+            {% csrf_token %}
+
+            <div class="row mb-3">
+              <div class="col-md-6">
+                <label for="documento" class="form-label fw-bold text-info">
+                  <i class="fas fa-id-card me-1"></i>Documento <span class="text-danger">*</span>
+                </label>
+                <input type="text" class="form-control border-info" id="documento" name="documento"
+                       value="{{ form_data.documento|default:'' }}"
+                       placeholder="Ej: 1234567890" required>
+              </div>
+              <div class="col-md-6">
+                <label for="telefono" class="form-label fw-bold text-info">
+                  <i class="fas fa-phone me-1"></i>Telefono <span class="text-danger">*</span>
+                </label>
+                <input type="tel" class="form-control border-info" id="telefono" name="telefono"
+                       value="{{ form_data.telefono|default:'' }}"
+                       placeholder="Ej: +57 300 123 4567" required>
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label for="nombre" class="form-label fw-bold text-info">
+                <i class="fas fa-user me-1"></i>Nombre Completo <span class="text-danger">*</span>
+              </label>
+              <input type="text" class="form-control border-info" id="nombre" name="nombre"
+                     value="{{ form_data.nombre|default:'' }}"
+                     placeholder="Ej: Carlos Ramirez" required>
+            </div>
+
+            <div class="row mb-3">
+              <div class="col-md-6">
+                <label class="form-label fw-bold text-muted">
+                  <i class="fas fa-user me-1"></i>Registrado por
+                </label>
+                <input type="text" class="form-control bg-light"
+                       value="{{ user.first_name }} {{ user.last_name|default:user.username }}" readonly>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-bold text-muted">
+                  <i class="fas fa-calendar me-1"></i>Fecha
+                </label>
+                <input type="text" class="form-control bg-light"
+                       value="{% now 'd/m/Y H:i' %}" readonly>
+              </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 mt-4">
+              <a href="{% url 'agregar_propietario' %}" class="btn btn-outline-info">
+                <i class="fas fa-times me-1"></i> Cancelar
+              </a>
+              <button type="reset" class="btn btn-outline-secondary">
+                <i class="fas fa-eraser me-1"></i> Limpiar
+              </button>
+              <button type="submit" class="btn btn-info text-white">
+                <i class="fas fa-save me-1"></i> Guardar Propietario
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row justify-content-center mt-4">
+    <div class="col-md-10">
+      <div class="card shadow">
+        <div class="card-header bg-success text-white">
+          <h5 class="mb-0">
+            <i class="fas fa-list me-2"></i>Propietarios Registrados
+          </h5>
+        </div>
+
+        <div class="card-body">
+          <div id="alertasPropietarios"></div>
+
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label for="filtro_documento_propietario" class="form-label fw-bold text-muted">
+                <i class="fas fa-id-card me-1"></i>Filtrar por documento
+              </label>
+              <input type="text" class="form-control" id="filtro_documento_propietario" placeholder="Ingrese documento">
+              <small class="text-muted">Deja vacío para ver los 10 más recientes</small>
+            </div>
+            <div class="col-md-6 d-flex align-items-end gap-2">
+              <button type="button" class="btn btn-sm btn-success" onclick="filtrarPropietarios()">
+                <i class="fas fa-search me-1"></i>Buscar
+              </button>
+              <button type="button" class="btn btn-sm btn-secondary" onclick="limpiarFiltroPropietarios()">
+                <i class="fas fa-redo me-1"></i>Limpiar
+              </button>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-hover table-sm" id="tablaPropietarios">
+              <thead class="table-light">
+                <tr>
+                  <th>ID</th>
+                  <th>Documento</th>
+                  <th>Nombre</th>
+                  <th>Teléfono</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td colspan="5" class="text-center text-muted py-3">
+                    <i class="fas fa-hourglass-start me-2"></i>Cargando propietarios...
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row justify-content-center mt-4">
+    <div class="col-md-10">
+      <div class="card border-info">
+        <div class="card-body">
+          <h6 class="card-title text-info">
+            <i class="fas fa-lightbulb me-2"></i>Consejos para registrar propietarios
+          </h6>
+          <div class="row">
+            <div class="col-md-6">
+              <ul class="list-unstyled mb-0">
+                <li><i class="fas fa-check text-success me-2"></i>Verifica que el documento sea correcto</li>
+                <li><i class="fas fa-check text-success me-2"></i>Incluye un telefono de contacto</li>
+                <li><i class="fas fa-check text-success me-2"></i>Un mismo propietario puede tener varios taxis</li>
+              </ul>
+            </div>
+            <div class="col-md-6">
+              <ul class="list-unstyled mb-0">
+                <li><i class="fas fa-info-circle text-info me-2"></i>Los campos con * son obligatorios</li>
+                <li><i class="fas fa-info-circle text-info me-2"></i>Los datos se pueden editar después</li>
+                <li><i class="fas fa-info-circle text-info me-2"></i>No repitas propietario si el documento ya existe</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="modalEditarPropietario" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-warning">
+        <h5 class="modal-title">Editar Propietario</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form id="formEditarPropietario" method="POST">
+        <div class="modal-body">
+          <input type="hidden" id="propietario_id_edit" name="propietario_id">
+          {% csrf_token %}
+
+          <div id="alertasModalPropietario"></div>
+
+          <div class="mb-3">
+            <label for="documento_edit" class="form-label fw-bold text-info">
+              <i class="fas fa-id-card me-1"></i>Documento
+            </label>
+            <input type="text" class="form-control border-info" id="documento_edit" name="documento" required>
+          </div>
+
+          <div class="mb-3">
+            <label for="nombre_edit" class="form-label fw-bold text-info">
+              <i class="fas fa-user me-1"></i>Nombre Completo
+            </label>
+            <input type="text" class="form-control border-info" id="nombre_edit" name="nombre" required>
+          </div>
+
+          <div class="mb-3">
+            <label for="telefono_edit" class="form-label fw-bold text-info">
+              <i class="fas fa-phone me-1"></i>Teléfono
+            </label>
+            <input type="tel" class="form-control border-info" id="telefono_edit" name="telefono" required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="submit" class="btn btn-warning text-white">
+            <i class="fas fa-save me-1"></i>Guardar Cambios
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="modalExitoPropietario" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-success">
+      <div class="modal-header bg-success text-white">
+        <h5 class="modal-title">
+          <i class="fas fa-check-circle me-2"></i>¡Éxito!
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body text-center py-4">
+        <i class="fas fa-check-circle fa-4x text-success mb-3"></i>
+        <h6 class="mb-0">Propietario actualizado correctamente</h6>
+        <p class="text-muted small mt-2 mb-1">Los cambios se han guardado exitosamente</p>
+        <p class="text-muted small mb-0">Este mensaje se cerrará automáticamente en <span id="contadorExitoPropietario">60</span> segundos</p>
+      </div>
+      <div class="modal-footer justify-content-center">
+        <button type="button" class="btn btn-success" data-bs-dismiss="modal">
+          <i class="fas fa-check me-1"></i>Aceptar
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function() {
+    const urlListarPropietarios = "{% url 'listar_propietarios_ajax' %}";
+    const urlObtenerPropietario = "{% url 'obtener_propietario_ajax' propietario_id=0 %}".replace('/0/', '/');
+    const urlEditarPropietario = "{% url 'editar_propietario_ajax' %}";
+    const modalEditarPropietarioElement = document.getElementById('modalEditarPropietario');
+    const modalExitoPropietarioElement = document.getElementById('modalExitoPropietario');
+    const formEditarPropietario = document.getElementById('formEditarPropietario');
+    const tablaPropietariosBody = document.querySelector('#tablaPropietarios tbody');
+    const alertaPropietarios = document.getElementById('alertasPropietarios');
+    const alertaModalPropietario = document.getElementById('alertasModalPropietario');
+    const contadorExitoPropietario = document.getElementById('contadorExitoPropietario');
+    let modalEditarPropietarioInstance = null;
+    let modalExitoPropietarioInstance = null;
+    let timeoutExitoPropietario = null;
+    let intervalExitoPropietario = null;
+
+    document.addEventListener('DOMContentLoaded', function() {
+      modalEditarPropietarioInstance = new bootstrap.Modal(modalEditarPropietarioElement);
+      modalExitoPropietarioInstance = new bootstrap.Modal(modalExitoPropietarioElement);
+      inicializarValidacionesPropietario();
+      cargarPropietarios();
+
+      formEditarPropietario.addEventListener('submit', function(event) {
+        event.preventDefault();
+        guardarPropietario();
+      });
+
+      modalExitoPropietarioElement.addEventListener('hidden.bs.modal', limpiarTemporizadoresExitoPropietario);
+    });
+
+    function inicializarValidacionesPropietario() {
+      const nombreInput = document.getElementById('nombre');
+      const telefonoInput = document.getElementById('telefono');
+      const documentoInput = document.getElementById('documento');
+      const nombreEditInput = document.getElementById('nombre_edit');
+      const telefonoEditInput = document.getElementById('telefono_edit');
+      const documentoEditInput = document.getElementById('documento_edit');
+
+      [nombreInput, nombreEditInput].forEach(function(input) {
+        input.addEventListener('input', function() {
+          this.value = this.value.replace(/\b\w/g, function(letter) { return letter.toUpperCase(); });
+        });
+      });
+
+      [telefonoInput, telefonoEditInput].forEach(function(input) {
+        input.addEventListener('input', function() {
+          this.value = this.value.replace(/[^+\d\s]/g, '');
+        });
+      });
+
+      [documentoInput, documentoEditInput].forEach(function(input) {
+        input.addEventListener('input', function() {
+          this.value = this.value.replace(/[^0-9]/g, '');
+        });
+      });
+    }
+
+    function mostrarAlerta(contenedor, tipo, mensaje) {
+      contenedor.innerHTML = `
+        <div class="alert alert-${tipo} alert-dismissible fade show mb-3" role="alert">
+          <i class="fas ${tipo === 'danger' ? 'fa-exclamation-triangle' : 'fa-info-circle'} me-2"></i>${mensaje}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+      `;
+    }
+
+    function limpiarAlertas() {
+      alertaPropietarios.innerHTML = '';
+      alertaModalPropietario.innerHTML = '';
+    }
+
+    function validarDatosPropietario(datos) {
+      if (!datos.documento || !datos.nombre || !datos.telefono) {
+        return 'Documento, nombre y teléfono son obligatorios.';
+      }
+
+      if (!/^\d+$/.test(datos.documento)) {
+        return 'El documento solo debe contener números.';
+      }
+
+      return null;
+    }
+
+    window.cargarPropietarios = function cargarPropietarios() {
+      limpiarAlertas();
+      tablaPropietariosBody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3"><i class="fas fa-spinner fa-spin me-2"></i>Cargando propietarios...</td></tr>';
+
+      fetch(urlListarPropietarios)
+        .then(function(response) { return response.json(); })
+        .then(function(data) {
+          if (data.success) {
+            renderizarTablaPropietarios(data.propietarios || []);
+          } else {
+            mostrarAlerta(alertaPropietarios, 'danger', 'Error al cargar propietarios: ' + data.error);
+            renderizarTablaPropietarios([]);
+          }
+        })
+        .catch(function() {
+          mostrarAlerta(alertaPropietarios, 'danger', 'No fue posible cargar los propietarios.');
+          renderizarTablaPropietarios([]);
+        });
+    };
+
+    window.renderizarTablaPropietarios = function renderizarTablaPropietarios(propietarios) {
+      if (!propietarios.length) {
+        tablaPropietariosBody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3"><i class="fas fa-inbox me-2"></i>No hay propietarios registrados</td></tr>';
+        return;
+      }
+
+      tablaPropietariosBody.innerHTML = propietarios.map(function(propietario) {
+        return `
+          <tr>
+            <td><strong>#${propietario.id}</strong></td>
+            <td>${propietario.documento || 'N/A'}</td>
+            <td>${propietario.nombre || 'N/A'}</td>
+            <td>${propietario.telefono || 'N/A'}</td>
+            <td>
+              <button type="button" class="btn btn-sm btn-warning" onclick="abrirModalEditarPropietario(${propietario.id})">
+                <i class="fas fa-edit me-1"></i>Editar
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    };
+
+    window.filtrarPropietarios = function filtrarPropietarios() {
+      const documento = document.getElementById('filtro_documento_propietario').value.trim();
+      limpiarAlertas();
+
+      fetch(urlListarPropietarios)
+        .then(function(response) { return response.json(); })
+        .then(function(data) {
+          if (!data.success) {
+            mostrarAlerta(alertaPropietarios, 'danger', 'Error al filtrar propietarios: ' + data.error);
+            return;
+          }
+
+          const propietariosFiltrados = (data.propietarios || []).filter(function(propietario) {
+            const documentoPropietario = String(propietario.documento || '').toLowerCase();
+            return !documento || documentoPropietario.includes(documento.toLowerCase());
+          });
+
+          renderizarTablaPropietarios(propietariosFiltrados);
+
+          if (documento && !propietariosFiltrados.length) {
+            mostrarAlerta(alertaPropietarios, 'info', 'No se encontraron propietarios con el documento indicado.');
+          }
+        })
+        .catch(function() {
+          mostrarAlerta(alertaPropietarios, 'danger', 'No fue posible aplicar el filtro de propietarios.');
+        });
+    };
+
+    window.limpiarFiltroPropietarios = function limpiarFiltroPropietarios() {
+      document.getElementById('filtro_documento_propietario').value = '';
+      cargarPropietarios();
+    };
+
+    window.abrirModalEditarPropietario = function abrirModalEditarPropietario(propietarioId) {
+      limpiarAlertas();
+      fetch(urlObtenerPropietario + propietarioId + '/')
+        .then(function(response) { return response.json(); })
+        .then(function(data) {
+          if (data.success) {
+            const propietario = data.propietario;
+            document.getElementById('propietario_id_edit').value = propietario.id;
+            document.getElementById('documento_edit').value = propietario.documento || '';
+            document.getElementById('nombre_edit').value = propietario.nombre || '';
+            document.getElementById('telefono_edit').value = propietario.telefono || '';
+            alertaModalPropietario.innerHTML = '';
+            modalEditarPropietarioInstance.show();
+          } else {
+            mostrarAlerta(alertaPropietarios, 'danger', 'Error al cargar el propietario: ' + data.error);
+          }
+        })
+        .catch(function() {
+          mostrarAlerta(alertaPropietarios, 'danger', 'No fue posible cargar la información del propietario.');
+        });
+    };
+
+    window.guardarPropietario = function guardarPropietario() {
+      const datos = {
+        documento: document.getElementById('documento_edit').value.trim(),
+        nombre: document.getElementById('nombre_edit').value.trim(),
+        telefono: document.getElementById('telefono_edit').value.trim()
+      };
+      const errorValidacion = validarDatosPropietario(datos);
+
+      if (errorValidacion) {
+        mostrarAlerta(alertaModalPropietario, 'danger', errorValidacion);
+        return;
+      }
+
+      const formData = new FormData(formEditarPropietario);
+
+      fetch(urlEditarPropietario, {
+        method: 'POST',
+        body: formData
+      })
+        .then(function(response) { return response.json(); })
+        .then(function(data) {
+          if (data.success) {
+            modalEditarPropietarioInstance.hide();
+            cargarPropietarios();
+            mostrarModalExitoPropietario();
+          } else {
+            mostrarAlerta(alertaModalPropietario, 'danger', data.error || 'No fue posible actualizar el propietario.');
+          }
+        })
+        .catch(function() {
+          mostrarAlerta(alertaModalPropietario, 'danger', 'Ocurrió un error al actualizar el propietario.');
+        });
+    };
+
+    function mostrarModalExitoPropietario() {
+      limpiarTemporizadoresExitoPropietario();
+      let segundosRestantes = 60;
+      contadorExitoPropietario.textContent = String(segundosRestantes);
+      modalExitoPropietarioInstance.show();
+
+      intervalExitoPropietario = window.setInterval(function() {
+        segundosRestantes -= 1;
+        contadorExitoPropietario.textContent = String(segundosRestantes);
+      }, 1000);
+
+      timeoutExitoPropietario = window.setTimeout(function() {
+        modalExitoPropietarioInstance.hide();
+      }, 60000);
+    }
+
+    function limpiarTemporizadoresExitoPropietario() {
+      if (timeoutExitoPropietario) {
+        window.clearTimeout(timeoutExitoPropietario);
+        timeoutExitoPropietario = null;
+      }
+
+      if (intervalExitoPropietario) {
+        window.clearInterval(intervalExitoPropietario);
+        intervalExitoPropietario = null;
+      }
+    }
+  })();
+</script>
+
+{% endblock %}

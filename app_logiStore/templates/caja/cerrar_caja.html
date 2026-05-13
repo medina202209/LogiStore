@@ -1,0 +1,296 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Cerrar Caja{% endblock %}
+
+{% block body %}
+<div class="container mt-4">
+
+  <!-- Header -->
+  <div class="row justify-content-center">
+    <div class="col-md-10">
+      <div class="card bg-info text-white shadow">
+        <div class="card-body text-center">
+          <h4 class="mb-1">
+            <i class="fas fa-lock me-2"></i>
+            ¡Hola {{ user.first_name|default:user.username }}! Cierre de Caja
+          </h4>
+          <p class="mb-0 opacity-75">Finaliza tu jornada laboral cerrando la caja correctamente</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mensajes -->
+  {% if messages %}
+  <div class="row justify-content-center mt-3">
+    <div class="col-md-10">
+      {% for message in messages %}
+      {% if message.tags == 'success' %}
+      <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="fas fa-check-circle me-2"></i>
+        <strong>¡Éxito!</strong> {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+      {% elif message.tags == 'error' %}
+      <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="fas fa-exclamation-triangle me-2"></i>
+        <strong>Error:</strong> {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+      {% elif message.tags == 'warning' %}
+      <div class="alert alert-warning alert-dismissible fade show" role="alert">
+        <i class="fas fa-exclamation-circle me-2"></i>
+        <strong>Advertencia:</strong> {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+      {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if caja %}
+  <!-- Información de la Caja -->
+  <div class="row justify-content-center mt-4">
+    <div class="col-md-10">
+      <div class="card shadow">
+        <div class="card-header bg-info text-white">
+          <h5 class="mb-0">
+            <i class="fas fa-info-circle me-2"></i>Información de la Caja Actual
+          </h5>
+        </div>
+        <div class="card-body">
+          <div class="row">
+            <div class="col-md-3">
+              <div class="text-center p-3 bg-light rounded">
+                <i class="fas fa-calendar-alt fa-2x text-info mb-2"></i>
+                <h6 class="fw-bold">Fecha Apertura</h6>
+                <p class="mb-0">{{ caja.fecha_apertura|date:"d/m/Y" }}</p>
+                <small class="text-muted">{{ caja.fecha_apertura|time:"H:i" }}</small>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <div class="text-center p-3 bg-light rounded">
+                <i class="fas fa-money-bill-wave fa-2x text-success mb-2"></i>
+                <h6 class="fw-bold">Monto Inicial</h6>
+                <h4 class="text-success mb-0">${{ caja.monto_inicial|floatformat:2 }}</h4>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <div class="text-center p-3 bg-light rounded">
+                <i class="fas fa-clock fa-2x text-warning mb-2"></i>
+                <h6 class="fw-bold">Tiempo Abierta</h6>
+                <p class="mb-0">{{ caja.fecha_apertura|timesince }}</p>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <div class="text-center p-3 bg-light rounded">
+                <i class="fas fa-user fa-2x text-info mb-2"></i>
+                <h6 class="fw-bold">Abierta por</h6>
+                <p class="mb-0">{{ caja.usuario_apertura.first_name|default:caja.usuario_apertura.username }}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Formulario de Cierre -->
+  <div class="row justify-content-center mt-4">
+    <div class="col-md-10">
+      <div class="card shadow">
+        <div class="card-header bg-info text-white">
+          <h5 class="mb-0">
+            <i class="fas fa-lock me-2"></i>Cerrar Caja - Conteo Final
+          </h5>
+        </div>
+        <div class="card-body">
+          <form method="POST" action="{% url 'cerrar_caja' %}">
+            {% csrf_token %}
+
+            <!-- Resumen de Movimientos -->
+            <div class="row mb-4">
+              <div class="col-md-12">
+                <h6 class="text-info fw-bold mb-3">
+                  <i class="fas fa-calculator me-1"></i>Resumen de Movimientos del Día
+                </h6>
+                <div class="row">
+                  <div class="col-md-4">
+                    <div class="card border-success">
+                      <div class="card-body text-center">
+                        <i class="fas fa-plus-circle fa-2x text-success mb-2"></i>
+                        <h6>Ingresos</h6>
+                        <h4 class="text-success">$0.00</h4>
+                        <small class="text-muted">Ventas y otros ingresos</small>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="col-md-4">
+                    <div class="card border-warning">
+                      <div class="card-body text-center">
+                        <i class="fas fa-minus-circle fa-2x text-warning mb-2"></i>
+                        <h6>Egresos</h6>
+                        <h4 class="text-warning">$0.00</h4>
+                        <small class="text-muted">Gastos y retiros</small>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="col-md-4">
+                    <div class="card border-info">
+                      <div class="card-body text-center">
+                        <i class="fas fa-calculator fa-2x text-info mb-2"></i>
+                        <h6>Total Sistema</h6>
+                        <h4 class="text-info">${{ caja.monto_inicial|floatformat:2 }}</h4>
+                        <small class="text-muted">Lo que debería haber</small>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Conteo Físico -->
+            <div class="row mb-4">
+              <div class="col-md-6">
+                <label for="monto_final_fisico" class="form-label fw-bold text-info">
+                  <i class="fas fa-hand-holding-usd me-1"></i>Monto Final Físico <span class="text-danger">*</span>
+                </label>
+                <div class="input-group">
+                  <span class="input-group-text bg-info text-white">$</span>
+                  <input type="number" 
+                         class="form-control border-info" 
+                         id="monto_final_fisico" 
+                         name="monto_final_fisico"
+                         value="{{ form_data.monto_final_fisico|default:'' }}"
+                         step="0.01"
+                         min="0"
+                         placeholder="0.00"
+                         required>
+                </div>
+                <div class="form-text">
+                  <i class="fas fa-info-circle me-1"></i>
+                  Cuenta todo el efectivo que tienes físicamente en la caja
+                </div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-bold text-muted">
+                  <i class="fas fa-balance-scale me-1"></i>Diferencia Calculada
+                </label>
+                <div class="input-group">
+                  <span class="input-group-text bg-light">$</span>
+                  <input type="text" 
+                         class="form-control bg-light" 
+                         id="diferencia_calculada"
+                         readonly
+                         placeholder="Se calculará automáticamente">
+                </div>
+                <div class="form-text">
+                  <i class="fas fa-info-circle me-1"></i>
+                  Diferencia entre lo físico y lo que indica el sistema
+                </div>
+              </div>
+            </div>
+
+            <!-- Observaciones -->
+            <div class="mb-4">
+              <label for="observaciones" class="form-label fw-bold text-info">
+                <i class="fas fa-comment-alt me-1"></i>Observaciones de Cierre
+              </label>
+              <textarea class="form-control border-info" 
+                        id="observaciones" 
+                        name="observaciones" 
+                        rows="3"
+                        placeholder="Registra cualquier observación importante sobre el cierre de caja">{{ form_data.observaciones|default:'' }}</textarea>
+            </div>
+
+            <!-- Información del Cierre -->
+            <div class="row mb-4">
+              <div class="col-md-6">
+                <div class="bg-light p-3 rounded">
+                  <h6 class="text-info fw-bold mb-2">
+                    <i class="fas fa-user me-1"></i>Cerrada por
+                  </h6>
+                  <p class="mb-0">{{ user.first_name }} {{ user.last_name|default:user.username }}</p>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="bg-light p-3 rounded">
+                  <h6 class="text-info fw-bold mb-2">
+                    <i class="fas fa-calendar me-1"></i>Fecha y Hora de Cierre
+                  </h6>
+                  <p class="mb-0">{% now "d/m/Y H:i" %}</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Botones -->
+            <div class="d-flex justify-content-end gap-2 mt-4">
+              <a href="{% url 'dashboard_caja' %}" class="btn btn-outline-info">
+                <i class="fas fa-times me-1"></i>Cancelar
+              </a>
+              <button type="reset" class="btn btn-outline-secondary">
+                <i class="fas fa-eraser me-1"></i>Limpiar
+              </button>
+              <button type="submit" class="btn btn-info text-white" id="btn_cerrar_caja">
+                <i class="fas fa-lock me-1"></i>Cerrar Caja
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {% else %}
+  <!-- Sin Caja para Cerrar -->
+  <div class="row justify-content-center mt-4">
+    <div class="col-md-8">
+      <div class="alert alert-warning" role="alert">
+        <div class="text-center py-4">
+          <i class="fas fa-exclamation-triangle fa-3x mb-3"></i>
+          <h4>No tienes una caja abierta</h4>
+          <p>No se puede cerrar una caja porque no tienes ninguna abierta actualmente.</p>
+          <a href="{% url 'abrir_caja' %}" class="btn btn-info text-white">
+            <i class="fas fa-unlock me-1"></i>Abrir Caja
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Card de Ayuda -->
+  <div class="row justify-content-center mt-4">
+    <div class="col-md-10">
+      <div class="card border-info">
+        <div class="card-body">
+          <h6 class="card-title text-info">
+            <i class="fas fa-lightbulb me-2"></i>Consejos para el cierre de caja
+          </h6>
+          <div class="row">
+            <div class="col-md-6">
+              <ul class="list-unstyled mb-0">
+                <li><i class="fas fa-check text-success me-2"></i>Cuenta el efectivo varias veces</li>
+                <li><i class="fas fa-check text-success me-2"></i>Separa billetes por denominación</li>
+                <li><i class="fas fa-check text-success me-2"></i>Verifica que no haya billetes falsos</li>
+              </ul>
+            </div>
+            <div class="col-md-6">
+              <ul class="list-unstyled mb-0">
+                <li><i class="fas fa-info-circle text-info me-2"></i>Las diferencias se registran automáticamente</li>
+                <li><i class="fas fa-info-circle text-info me-2"></i>Documenta cualquier irregularidad</li>
+                <li><i class="fas fa-info-circle text-info me-2"></i>Una vez cerrada, no se puede modificar</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+
+{% endblock %}

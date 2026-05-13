@@ -1,0 +1,182 @@
+{% extends 'base.html' %}
+
+{% load static %}
+
+
+
+{% block body %}
+<div class="container mt-4">
+
+    <!-- Formulario de Producto -->
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-box me-2"></i>Hola! {{ user.first_name|default:user.username }}, Agrega un nuevo producto
+                    </h5>
+                </div>
+
+                <!-- Body -->
+                <div class="card-body">
+                    <form method="POST" action="{% url 'agregar_producto' %}">
+
+                        {% if messages %}
+                        {% for message in messages %}
+                        {% if message.tags == 'success' %}
+                        <div class="alert alert-success alert-dismissible fade show mb-3" role="alert">
+                            <i class="fas fa-check-circle me-2"></i>
+                            <strong>¡Éxito!</strong> {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                        {% elif message.tags == 'error' %}
+                        <div class="alert alert-danger alert-dismissible fade show mb-3" role="alert">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            <strong>Error:</strong> {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                        {% elif message.tags == 'warning' %}
+                        <div class="alert alert-warning alert-dismissible fade show mb-3" role="alert">
+                            <i class="fas fa-exclamation-circle me-2"></i>
+                            <strong>Advertencia:</strong> {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                        {% else %}
+                        <div class="alert alert-info alert-dismissible fade show mb-3" role="alert">
+                            <i class="fas fa-info-circle me-2"></i>
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                        {% endif %}
+                        {% endfor %}
+                        {% endif %}
+
+                        {% csrf_token %}                        
+
+                        <!-- Código y Nombres -->
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="codigo" class="form-label fw-bold text-info">
+                                    <i class="fas fa-barcode me-1"></i>Código *
+                                </label>
+                                <input type="text" class="form-control border-info" id="codigo" name="codigo" 
+                                       placeholder="Ej: PROD001" value="{{ form_data.codigo|default:'' }}" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="nombre" class="form-label fw-bold text-info">
+                                    <i class="fas fa-tag me-1"></i>Nombre del Producto *
+                                </label>
+                                <input type="text" class="form-control border-info" id="nombre" name="nombre" 
+                                       placeholder="Nombre del producto" value="{{ form_data.nombre|default:'' }}" required>
+                            </div>
+                        </div>
+
+                        <!-- Descripción -->
+                        <div class="mb-3">
+                            <label for="descripcion" class="form-label fw-bold text-info">
+                                <i class="fas fa-align-left me-1"></i>Descripción
+                            </label>
+                            <textarea class="form-control border-info" id="descripcion" name="descripcion" 
+                                      rows="3" placeholder="Descripción del producto (opcional)">{{ form_data.descripcion|default:'' }}</textarea>
+                        </div>
+
+                        <!-- Categoría -->
+                        <div class="mb-3">
+                            <label for="categoria_id" class="form-label fw-bold text-info">
+                                <i class="fas fa-layer-group me-1"></i>Categoría *
+                            </label>
+                            <!--Cargar desde la base de datos de categorías-->
+                            <select class="form-select border-info" id="categoria_id" name="categoria_id" required>
+                                <option value="">Seleccionar categoría...</option>
+                                {% for categoria in categorias %}
+                                <option value="{{ categoria.id }}" 
+                                        {% if form_data.categoria_id and form_data.categoria_id|add:0 == categoria.id %}selected{% endif %}>
+                                    {{ categoria.nombre }}
+                                </option>
+                                {% endfor %}
+                            </select> 
+                        </div>
+
+                        <!-- Precios -->
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="precio_compra" class="form-label fw-bold text-info">
+                                    <i class="fas fa-dollar-sign me-1"></i>Precio de Compra *
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-info text-white border-info">$</span>
+                                    <input type="number" class="form-control border-info" id="precio_compra" 
+                                           name="precio_compra" min="0.01" step="0.01" 
+                                           placeholder="0.00" value="{{ form_data.precio_compra|floatformat:-2 }}" required>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="precio_venta" class="form-label fw-bold text-info">
+                                    <i class="fas fa-money-bill-wave me-1"></i>Precio de Venta *
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-info text-white border-info">$</span>
+                                    <input type="number" class="form-control border-info" id="precio_venta" 
+                                           name="precio_venta" min="0.01" step="0.01" 
+                                           placeholder="0.00" value="{{ form_data.precio_venta|floatformat:-2 }}" >
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Stock y Unidad -->
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <label for="stock_inicial" class="form-label fw-bold text-info">
+                                    <i class="fas fa-boxes me-1"></i>Stock Inicial
+                                </label>
+                                <input type="number" class="form-control border-info" id="stock_inicial" 
+                                       name="stock_inicial" min="0" value="{{ form_data.stock_inicial|default:'0' }}">
+                            </div>
+                            <div class="col-md-4">
+                                <label for="stock_minimo" class="form-label fw-bold text-info">
+                                    <i class="fas fa-exclamation-triangle me-1"></i>Stock Mínimo
+                                </label>
+                                <input type="number" class="form-control border-info" id="stock_minimo" 
+                                       name="stock_minimo" min="5" value="{{ form_data.stock_minimo|default:5 }}">
+                            </div>
+                            <div class="col-md-4">
+                                <label for="unidad_medida" class="form-label fw-bold text-info">
+                                    <i class="fas fa-ruler me-1"></i>Unidad
+                                </label>
+                                <select class="form-select border-info" id="unidad_medida" name="unidad_medida">
+                                    {% for unidad in unidades_medida %}
+                                    <option value="{{ unidad.id }}" 
+                                        {% if form_data.unidad_medida and form_data.unidad_medida|add:0 == unidad.id %}selected 
+                                        {% elif not form_data.unidad_medida and unidad.nombre == 'Unidad' %}selected 
+                                        {% endif %}>
+                                        {{ unidad.nombre }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <!-- Proveedor -->
+                        <div class="mb-3">
+                            <label for="proveedor" class="form-label fw-bold text-info">
+                                <i class="fas fa-truck me-1"></i>Proveedor
+                            </label>
+                            <textarea class="form-control border-info" id="proveedor" name="proveedor" rows="3"
+                                placeholder="Información del proveedor (opcional)">{{ form_data.proveedor|default:'' }}</textarea>
+                        </div>
+
+                        <!-- Botones -->
+                        <div class="d-flex justify-content-end gap-2 mt-4">
+                            <a href="{% url 'agregar_producto' %}" class="btn btn-outline-info">
+                                <i class="fas fa-times me-1"></i> Cancelar
+                            </a>
+                            <button type="submit" class="btn btn-info text-white">
+                                <i class="fas fa-save me-1"></i> Guardar Producto
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,235 @@
+{% load static %}
+
+<!doctype html>
+<html lang="en">
+
+<head>
+    <title>LogiStore</title>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+</head>
+
+<body>
+
+
+    <!-- Menú de navegación de Inventario -->
+    <nav class="navbar navbar-expand-lg navbar-light bg-info">
+        <div class="container">
+            <a class="navbar-brand fw-bold text-white d-flex align-items-center" href="{% url 'inicio' %}"
+                style="font-size: 1.2rem; text-decoration: none;">
+                <div class="bg-white rounded-circle d-flex align-items-center justify-content-center me-2"
+                    style="width: 35px; height: 35px;">
+                    <img src="{% static 'img/login-icon.svg' %}" alt="LogiStore" style="width: 20px; height: 20px;">
+                </div>
+                <span
+                    style="background: linear-gradient(45deg, #ffffff, #e3f2fd); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-family: 'Arial', sans-serif; letter-spacing: 1px;">LogiStore</span>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
+                aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
+                    {% if perms.app_logiStore.can_facturar and tiene_caja_abierta %}
+                    <li class="nav-item">
+                        <a class="nav-link text-white" href="{% url 'logiStore' %}">Facturación</a>
+                    </li>
+                    {% endif %}
+
+                    {% if perms.app_logiStore.can_gestionar_caja or perms.app_logiStore.can_abrir_caja or perms.app_logiStore.can_cerrar_caja %}
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle text-white" id="cajaDropdown" role="button"
+                            data-bs-toggle="dropdown" aria-expanded="false">Caja</a>
+                        <ul class="dropdown-menu" aria-labelledby="cajaDropdown">
+                            {% if not tiene_caja_abierta %}
+                            <!-- Si NO hay caja abierta: solo mostrar "Abrir" -->
+                            {% if perms.app_logiStore.can_abrir_caja or perms.app_logiStore.can_gestionar_caja %}
+                            <li><a class="dropdown-item" href="{% url 'abrir_caja' %}">
+                                    <i class="fas fa-unlock text-success me-2"></i>Abrir Caja
+                                </a></li>
+                            <li>
+                                <hr class="dropdown-divider">
+                            </li>
+                            <li class="dropdown-item-text">
+                                <small class="text-muted">⚠️ Debe abrir caja para facturar</small>
+                            </li>
+                            {% endif %}
+                            {% else %}
+                            {% if perms.app_logiStore.can_cerrar_caja or perms.app_logiStore.can_gestionar_caja %}
+                            <li><a class="dropdown-item" href="{% url 'cerrar_caja' %}">
+                                    <i class="fas fa-lock text-danger me-2"></i>Cerrar Caja
+                                </a></li>
+                            <li>
+                                <hr class="dropdown-divider">
+                            </li>
+                            <li class="dropdown-item-text">
+                                <small class="text-success">
+                                    ✅ Abierta: {{ caja_abierta.fecha_apertura|date:"d/m H:i" }}<br>
+                                    💰 Inicial: ${{ caja_abierta.monto_inicial|floatformat:2 }}
+                                </small>
+                            </li>
+                            {% endif %}
+                            {% endif %}
+                        </ul>
+                    </li>
+                    {% endif %}
+
+                    {% if perms.app_logiStore.can_manage_inventory %}
+
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle text-white" id="productosDropdown" role="button"
+                            data-bs-toggle="dropdown" aria-expanded="false">Inventario</a>
+                        <ul class="dropdown-menu" aria-labelledby="productosDropdown">
+                            {% if perms.app_logiStore.can_agregar_productos %}
+                            <li><a class="dropdown-item" href="{% url 'agregar_producto' %}">Agregar producto</a></li>
+                            {% endif %}
+                            {% if perms.app_logiStore.can_modificar_productos %}
+                            <li><a class="dropdown-item" href="{% url 'modificar_producto' %}">Modificar producto</a>
+                            </li>
+                            {% endif %}
+                            {% if perms.app_logiStore.can_eliminar_productos %}
+                            <li><a class="dropdown-item" href="#">Eliminar producto</a></li>
+                            {% endif %}
+                        </ul>
+                    </li>
+                    {% endif %}
+                    {% if perms.app_logiStore.can_manage_categories %}
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle text-white" id="productosDropdown" role="button"
+                            data-bs-toggle="dropdown" aria-expanded="false">Categoría</a>
+                        <ul class="dropdown-menu" aria-labelledby="productosDropdown">
+                            {% if perms.app_logiStore.can_agregar_categorias %}
+                            <li><a class="dropdown-item" rel="shortcut icon"
+                                    href="{% url 'agregar_categoria' %}">Agregar Categoria</a></li>
+                            {% endif %}
+                            {% if perms.app_logiStore.can_modificar_categorias %}
+                            <li><a class="dropdown-item" href="{% url 'modificar_categoria' %}">Modificar Categoria</a>
+                            </li>
+                            {% endif %}
+                            {% if perms.app_logiStore.can_eliminar_categorias %}
+                            <li><a class="dropdown-item" href="#">Eliminar Categoria</a></li>
+                            {% endif %}
+                        </ul>
+                    </li>
+                    {% endif %}
+                    {% if perms.app_logiStore.can_gestionar_clientes %}
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle text-white" id="clientesDropdown" role="button"
+                            data-bs-toggle="dropdown" aria-expanded="false">Clientes</a>
+                        <ul class="dropdown-menu" aria-labelledby="clientesDropdown">
+                            {% if perms.app_logiStore.can_agregar_clientes %}
+                            <li><a class="dropdown-item" href="{% url 'agregar_cliente' %}">Agregar Cliente</a></li>
+                            {% endif %}
+                            {% if perms.app_logiStore.can_modificar_clientes %}
+                            <li><a class="dropdown-item" href="#">Modificar Cliente</a></li>
+                            {% endif %}
+                            {% if perms.app_logiStore.can_eliminar_clientes %}
+                            <li><a class="dropdown-item" href="#">Eliminar Cliente</a></li>
+                            {% endif %}
+                        </ul>
+                    </li>
+                    {% endif %}
+                    {% if perms.app_logiStore.can_gestionar_reportes %}
+                    <li class="nav-item">
+                        <a class="nav-link text-white" href="#">Reportes</a>
+                    </li>
+                    {% endif %}
+                    <!-- Usuarios - Solo usuarios con permiso para gestionar usuarios -->
+                    {% if perms.app_logiStore.can_manage_users %}
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle text-white" id="clientesDropdown" role="button"
+                            data-bs-toggle="dropdown" aria-expanded="false">Usuarios</a>
+                        <ul class="dropdown-menu" aria-labelledby="clientesDropdown">
+                            {% if perms.app_logiStore.can_agregar_usuario %}
+                            <li><a class="dropdown-item" href="{% url 'agregar_usuario' %}">Agregar Usuario</a></li>
+                            {% endif %}
+                            {% if perms.app_logiStore.can_modificar_usuario %}
+                            <li><a class="dropdown-item" href="">Modificar Usuario</a></li>
+                            {% endif %}
+                            {% if perms.app_logiStore.can_eliminar_usuario %}
+                            <li><a class="dropdown-item" href="">Eliminar Usuario</a></li>
+                            {% endif %}
+                        </ul>
+                    </li>
+                    {% endif %}
+                    {% if perms.app_logiStore.can_gestionar_taxi %}
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle text-white" id="taxiDropdown" role="button" data-bs-toggle="dropdown"
+                            aria-expanded="false">Taxi</a>
+                        <ul class="dropdown-menu" aria-labelledby="taxiDropdown">
+                           
+                            <li><a class="dropdown-item" href="{% url 'agregar_propietario' %}">Registrar Propietario</a></li>
+                            <li><a class="dropdown-item" href="{% url 'agregar_taxi' %}">Registrar Taxi</a></li>
+                            <li><a class="dropdown-item" href="{% url 'agregar_conductor' %}">Registrar Conductor</a></li>
+                            <li><a class="dropdown-item" href="{% url 'agregar_entrega' %}">Registrar Entrega</a></li>
+                            <li><a class="dropdown-item" href="{% url 'agregar_gasto_taxi' %}">Registrar Gasto Taxi</a></li>
+                            
+                        </ul>
+                    </li>
+                    {% endif %}
+                    <!-- Lógica para mostrar el nombre del usuario valida si está autenticado -->
+                    <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
+                        {% if user.is_authenticated %}
+                        <li class="nav-item">
+                            <span class="nav-link text-white">Hola, {{ user.first_name|default:user.username }}</span>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-white" href="{% url 'logout' %}">Cerrar Sesión</a>
+                        </li>
+                        {% else %}
+                        <li class="nav-item">
+                            <a class="nav-link text-white" href="{% url 'login' %}">Iniciar Sesión</a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid mt-4">
+        {% block body %}
+        {% endblock %}
+    </div>
+
+
+
+</body>
+
+<footer class="bg-info text-white py-2">
+    <div class="container">
+        <div class="d-flex flex-wrap justify-content-between align-items-center small">
+            <!-- Logo y versión -->
+            <div class="d-flex align-items-center">
+                <div class="bg-white rounded-circle d-flex align-items-center justify-content-center me-2"
+                    style="width: 18px; height: 18px;">
+                    <img src="{% static 'img/login-icon.svg' %}" alt="LogiStore" style="width: 10px; height: 10px;">
+                </div>
+                <span class="fw-bold me-2">LogiStore</span>
+                <span class="badge bg-light text-info">v1.0.0</span>
+            </div>
+
+            <!-- Contacto -->
+            <div class="d-flex gap-3 my-1">
+                <a href="" class="text-white text-decoration-none">
+                    <i class="fas fa-envelope me-1"></i>Contacto
+                </a>
+                <a href="" class="text-white text-decoration-none">
+                    <i class="fas fa-phone me-1"></i>3207803312
+                </a>
+            </div>
+
+            <!-- Copyright -->
+            <div>
+                <span>&copy; {{ current_year }} | Desarrollado por <span class="fw-bold">Alexis Medina</span></span>
+            </div>
+        </div>
+    </div>
+</footer>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"
+    integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous" />
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+</html>

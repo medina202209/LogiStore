@@ -1,0 +1,237 @@
+{% extends 'base.html' %}
+
+{% load static %}
+
+{% block title %}Agregar Clientes{% endblock %}
+
+{% block body %}
+<div class="container mt-4">
+
+  <!-- Formulario de Cliente -->
+  <div class="row justify-content-center">
+    <div class="col-md-10">
+      <div class="card shadow">
+        <div class="card-header bg-info text-white">
+          <h5 class="mb-0">
+            <i class="fas fa-users me-2"></i>Hola! {{ user.first_name|default:user.username }}, Agrega un nuevo cliente
+          </h5>
+        </div>
+
+        <!-- Body -->
+        <div class="card-body">
+          <form method="POST" action="{% url 'agregar_cliente' %}">
+
+            {% if messages %}
+            {% for message in messages %}
+            {% if message.tags == 'success' %}
+            <div class="alert alert-success alert-dismissible fade show mb-3" role="alert">
+              <i class="fas fa-check-circle me-2"></i>
+              <strong>¡Éxito!</strong> {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% elif message.tags == 'error' %}
+            <div class="alert alert-danger alert-dismissible fade show mb-3" role="alert">
+              <i class="fas fa-exclamation-triangle me-2"></i>
+              <strong>Error:</strong> {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% elif message.tags == 'warning' %}
+            <div class="alert alert-warning alert-dismissible fade show mb-3" role="alert">
+              <i class="fas fa-exclamation-circle me-2"></i>
+              <strong>Advertencia:</strong> {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% else %}
+            <div class="alert alert-info alert-dismissible fade show mb-3" role="alert">
+              <i class="fas fa-info-circle me-2"></i>
+              {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% endif %}
+            {% endfor %}
+            {% endif %}
+
+            {% csrf_token %}
+
+            <!-- Información de Identificación -->
+            <div class="row mb-3">
+              <div class="col-md-6">
+                <label for="tipo_documento" class="form-label fw-bold text-info">
+                  <i class="fas fa-id-card me-1"></i>Tipo de Documento <span class="text-danger">*</span>
+                </label>
+                <select class="form-select border-info" id="tipo_documento" name="tipo_documento" required>
+                  <option value="">Seleccione tipo de documento</option>
+                  <option value="CC" {% if form_data.tipo_documento == 'CC' %}selected{% endif %}>Cédula de Ciudadanía</option>
+                  <option value="CE" {% if form_data.tipo_documento == 'CE' %}selected{% endif %}>Cédula de Extranjería</option>
+                  <option value="TI" {% if form_data.tipo_documento == 'TI' %}selected{% endif %}>Tarjeta de Identidad</option>
+                  <option value="PP" {% if form_data.tipo_documento == 'PP' %}selected{% endif %}>Pasaporte</option>
+                  <option value="NIT" {% if form_data.tipo_documento == 'NIT' %}selected{% endif %}>NIT</option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label for="documento" class="form-label fw-bold text-info">
+                  <i class="fas fa-hashtag me-1"></i>Número de Documento <span class="text-danger">*</span>
+                </label>
+                <input type="text" class="form-control border-info" id="documento" name="documento" 
+                       value="{{ form_data.documento}}" 
+                       placeholder="Ej: 1234567890" required>
+              </div>
+            </div>
+
+            <!-- Información Personal -->
+            <div class="mb-3">
+              <label for="nombre_completo" class="form-label fw-bold text-info">
+                <i class="fas fa-user me-1"></i>Nombres Completos <span class="text-danger">*</span>
+              </label>
+              <input type="text" class="form-control border-info" id="nombre_completo" name="nombre_completo" 
+                     value="{{ form_data.nombre_completo|default:'' }}" 
+                     placeholder="Ej: Juan Carlos Pérez García" required>
+            </div>
+
+            <!-- Información de Contacto -->
+            <div class="row mb-3">
+              <div class="col-md-6">
+                <label for="email" class="form-label fw-bold text-info">
+                  <i class="fas fa-envelope me-1"></i>Correo Electrónico <span class="text-danger">*</span>
+                </label>
+                <input type="email" class="form-control border-info" id="email" name="email" 
+                       value="{{ form_data.email|default:'' }}" 
+                       placeholder="Ej: cliente@correo.com" required>
+              </div>
+              <div class="col-md-6">
+                <label for="telefono" class="form-label fw-bold text-info">
+                  <i class="fas fa-phone me-1"></i>Teléfono <span class="text-danger">*</span>
+                </label>
+                <input type="tel" class="form-control border-info" id="telefono" name="telefono" 
+                       value="{{ form_data.telefono|default:'' }}" 
+                       placeholder="Ej: +57 300 123 4567" required>
+              </div>
+            </div>
+
+            <!-- Dirección -->
+            <div class="mb-3">
+              <label for="direccion" class="form-label fw-bold text-info">
+                <i class="fas fa-map-marker-alt me-1"></i>Dirección
+              </label>
+              <textarea class="form-control border-info" id="direccion" name="direccion" rows="3"
+                        placeholder="Dirección completa del cliente (opcional)">{{ form_data.direccion|default:'' }}</textarea>
+            </div>
+
+            <!-- Información del Usuario -->
+            <div class="row mb-3">
+              <div class="col-md-6">
+                <label class="form-label fw-bold text-muted">
+                  <i class="fas fa-user me-1"></i>Registrado por
+                </label>
+                <input type="text" class="form-control bg-light" 
+                       value="{{ user.first_name }} {{ user.last_name|default:user.username }}" readonly>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-bold text-muted">
+                  <i class="fas fa-calendar me-1"></i>Fecha
+                </label>
+                <input type="text" class="form-control bg-light" 
+                       value="{% now 'd/m/Y H:i' %}" readonly>
+              </div>
+            </div>
+
+            <!-- Botones -->
+            <div class="d-flex justify-content-end gap-2 mt-4">
+              <a href="{% url 'agregar_cliente' %}" class="btn btn-outline-info">
+                <i class="fas fa-times me-1"></i> Cancelar
+              </a>
+              <button type="reset" class="btn btn-outline-secondary">
+                <i class="fas fa-eraser me-1"></i> Limpiar
+              </button>
+              <button type="submit" class="btn btn-info text-white">
+                <i class="fas fa-save me-1"></i> Guardar Cliente
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Card de Ayuda -->
+  <div class="row justify-content-center mt-4">
+    <div class="col-md-10">
+      <div class="card border-info">
+        <div class="card-body">
+          <h6 class="card-title text-info">
+            <i class="fas fa-lightbulb me-2"></i>Consejos para registrar clientes
+          </h6>
+          <div class="row">
+            <div class="col-md-6">
+              <ul class="list-unstyled mb-0">
+                <li><i class="fas fa-check text-success me-2"></i>Verifica que el documento no esté duplicado</li>
+                <li><i class="fas fa-check text-success me-2"></i>Asegúrate que el correo sea válido</li>
+                <li><i class="fas fa-check text-success me-2"></i>Incluye el código de país en el teléfono</li>
+              </ul>
+            </div>
+            <div class="col-md-6">
+              <ul class="list-unstyled mb-0">
+                <li><i class="fas fa-info-circle text-info me-2"></i>Los campos con * son obligatorios</li>
+                <li><i class="fas fa-info-circle text-info me-2"></i>La dirección es opcional pero recomendada</li>
+                <li><i class="fas fa-info-circle text-info me-2"></i>Puedes editar la información después</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Script para validaciones -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Auto-mayúsculas en nombres
+    const nombresInput = document.getElementById('nombres_completos');
+    nombresInput.addEventListener('input', function() {
+        // Capitalizar cada palabra
+        this.value = this.value.replace(/\b\w/g, l => l.toUpperCase());
+    });
+    
+    // Validar email en tiempo real
+    const emailInput = document.getElementById('email');
+    emailInput.addEventListener('blur', function() {
+        const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (this.value && !emailPattern.test(this.value)) {
+            this.classList.add('is-invalid');
+        } else {
+            this.classList.remove('is-invalid');
+        }
+    });
+    
+    // Formatear teléfono
+    const telefonoInput = document.getElementById('telefono');
+    telefonoInput.addEventListener('input', function() {
+        // Remover caracteres no numéricos excepto + y espacios
+        this.value = this.value.replace(/[^+\d\s]/g, '');
+    });
+    
+    // Validar documento solo números para CC y CE
+    const tipoDocSelect = document.getElementById('tipo_documento');
+    const numeroDocInput = document.getElementById('numero_documento');
+    
+    tipoDocSelect.addEventListener('change', function() {
+        if (this.value === 'CC' || this.value === 'CE' || this.value === 'TI') {
+            numeroDocInput.setAttribute('pattern', '[0-9]+');
+            numeroDocInput.setAttribute('title', 'Solo se permiten números');
+        } else {
+            numeroDocInput.removeAttribute('pattern');
+            numeroDocInput.removeAttribute('title');
+        }
+    });
+    
+    numeroDocInput.addEventListener('input', function() {
+        const tipoDoc = tipoDocSelect.value;
+        if (tipoDoc === 'CC' || tipoDoc === 'CE' || tipoDoc === 'TI') {
+            this.value = this.value.replace(/[^0-9]/g, '');
+        }
+    });
+});
+</script>
+
+{% endblock %}
